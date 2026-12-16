@@ -14,8 +14,21 @@ An orchestrator owns conversational state and delegates to specialists. At least
 4. **recommend-recipes** — connect retrieval, conversational memory and agents with traces and regression cases.
 5. **chat-ui** — verify follow-up questions and comparisons in a browser.
 
-The first change is in review. Model, budget, storage and application stack remain open. Keep the final architecture document separate from the change history.
+Profiling is complete. See [offline profiling](PROFILING.md) for reproduction steps and source terms. The AI budget is $25. Keep the final architecture document separate from the change history.
 
 ## Development
 
-Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict` from the repository root. The current proposal lives in [explore-recipenlg](openspec/changes/explore-recipenlg/proposal.md).
+Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict` from the repository root. See the [delivery plan](DELIVERY.md).
+
+## Search locally
+
+Use Python 3.12 with SQLite FTS5 and the [verified snapshot](PROFILING.md). Run from the project root.
+
+```sh
+python3 -B -m unittest
+python3 -B recipes.py --build --italian --low-carb
+python3 -B recipes.py chicken --italian
+python3 -B recipes.py --italian --low-carb --under 30
+```
+
+The index keeps low-carb title matches and fills the remaining slots by seeded sampling. Search uses English terms in titles and ingredients. IDs are one-based CSV record positions. Treat matches as candidates. A review flag indicates an ingredient conflict. Time limits exclude unknown totals, so the final query currently returns no rows. The local index stays in outputs/.

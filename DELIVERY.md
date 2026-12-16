@@ -1,0 +1,31 @@
+# TastyAI delivery by Sunday, December 20, 2026
+
+Omar wants a working BEON demo. Start with a Spanish conversation over real RecipeNLG records. Keep all AI spending within $25 including evaluation and demo runs. Start with 50,000 recipes. Keep access private while dataset display rights remain unresolved.
+
+## Landing order
+
+Local work IDs below identify planned PRs. A starts from main. B follows A. C and D can branch independently from B. E follows both. Each change owns its OpenSpec folder and tests. Validate strictly, review the diff, record evidence and merge green PRs under Omar's delegated approval. Respect branch protections.
+
+### A. Profiling baseline
+- [x] Check profiling scripts, tests, PROFILING.md and explore-recipenlg against the local CSV. Reconcile 2,231,142 rows and reproduce the sample audit.
+- [x] Archive the change and verify the archive. Keep the measured 223.48 seconds as the original full-run reference.
+
+### B. Recipe corpus and search
+- [x] In ingestion and search modules, build a reproducible 50,000-record index with IDs, evidence and provenance. Test missing values, duplicate handling and idempotent reloads.
+- [ ] Run real Italian and low-carb queries. Inspect returned IDs against the CSV. Compare retrieval with a lexical baseline. Reject fabricated matches or lower recall on the frozen evaluation set.
+
+### C. Conversation and tools
+- [ ] In orchestration, MCP and tracing modules, implement session memory, bounded specialist retries and OpenRouter accounting. Test isolation, references, language and cost limits.
+- [ ] Trace a live comparison and a refinement. Reject silent relaxation of constraints, unbounded loops or spending beyond the remaining budget.
+
+### D. Browser experience
+- [ ] In the web client, test recommendation cards, comparisons, selection and unknown values. Drive the Spanish flow in a browser against B, then repeat with C in E.
+- [ ] Record first render and interaction timings on the same device before and after changes. Investigate repeatable regressions over 20% before merging.
+
+### E. Integrated verification and submission
+- [ ] Connect image generation, run deterministic and model-judge evaluations, and capture real latency, tokens, cost and orchestration traces. Compare against C and D and rerun regressions.
+- [ ] Use Poteto verification and formal verification skills once behavior stabilizes. Check the latest-list selection rule, isolation and bounded retries. Document assumptions, counterexamples and proof limits.
+- [ ] In Spanish request Italian low-carb dinner, compare the first two, refine to under 30 minutes and select the second from the latest list. Check source-backed ingredients, directions and image. If timing is unknown, disclose it and offer an explicit choice. Exercise a supported positive case separately.
+- [ ] Check the original BEON rubric if available. Deliver a private review link, separate architecture document, spec history and 5–10 minute demo with 4–5 turns, traces, evaluations and code.
+
+Use deployment secrets for OPENROUTER_API_KEY. Request hosting access only if needed. Ask Omar before any extra expense or public release.
