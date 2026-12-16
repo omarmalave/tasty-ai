@@ -14,8 +14,8 @@ An orchestrator owns conversational state and delegates to specialists. At least
 4. **recommend-recipes** — connect retrieval, conversational memory and agents with traces and regression cases.
 5. **chat-ui** — verify follow-up questions and comparisons in a browser.
 
-The first change is in review. Model, budget, storage and application stack remain open. Keep the final architecture document separate from the change history.
+Profiling is complete. See [offline profiling](PROFILING.md) for reproduction steps and source terms. The AI budget is $25. Keep the final architecture document separate from the change history.
 
 ## Development
 
-Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict` from the repository root. The current proposal lives in [explore-recipenlg](openspec/changes/explore-recipenlg/proposal.md).
+Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict` from the repository root. See the [delivery plan](DELIVERY.md).
