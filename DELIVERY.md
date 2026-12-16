@@ -11,7 +11,7 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 - [x] Archive the change and verify the archive. Keep the measured 223.48 seconds as the original full-run reference.
 
 ### B. Recipe corpus and search
-- [ ] In ingestion and search modules, build a reproducible 50,000-record index with IDs, evidence and provenance. Test missing values, duplicate handling and idempotent reloads.
+- [x] In ingestion and search modules, build a reproducible 50,000-record index with IDs, evidence and provenance. Test missing values, duplicate handling and idempotent reloads.
 - [ ] Run real Italian and low-carb queries. Inspect returned IDs against the CSV. Compare retrieval with a lexical baseline. Reject fabricated matches or lower recall on the frozen evaluation set.
 
 ### C. Conversation and tools
