@@ -1,0 +1,8 @@
+schema: spec-driven
+context: |
+  RecipeNLG is the sole recipe source. Profile and clean before embedding.
+  Keep nutrition qualitative and model usage within the OpenRouter budget.
+  Write artifacts in English and keep unresolved decisions explicit.
+rules:
+  tasks:
+    - Include observable outcomes and a reproducible verification step.
