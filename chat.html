@@ -24,13 +24,10 @@ article img{display:block;width:100%;max-height:440px;object-fit:contain;border-
 <aside id="saved" hidden></aside>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
 <button id="save" hidden></button><small id="memory-note" aria-live="polite"></small>
-<label id="remote"><input type="checkbox" id="ai"> Traducir solo ingredientes con OpenRouter</label>
 <form><input required maxlength="300" aria-label="Mensaje" placeholder="Escribe tu mensaje"><button>Enviar</button></form>
 <script>
 const main=document.querySelector('main'), form=document.querySelector('form'), input=form.querySelector('input');
-const ai=document.querySelector('#ai'), remote=document.querySelector('#remote');
 const paid=document.documentElement.dataset.paid==='yes';
-remote.hidden=!paid;
 const turns=[];
 const localize=(es,en)=>document.documentElement.lang==='en'?en:es;
 function add(tag,text,parent=main){
@@ -178,8 +175,8 @@ function renderRecipe(parent,recipe,en){
   }
 }
 function offerImage(box,history,recipe,run){
-  const button=add('button',localize('Generar imagen con OpenRouter','Generate image with OpenRouter'),box);
-  const note=add('p',localize('Se enviarán etiquetas del plato.','Only dish tags will be sent.'),box);
+  const button=add('button',localize('Generar imagen','Generate image'),box);
+  const note=add('p','',box);
   note.setAttribute('aria-live','polite');
   button.onclick=async()=>{
     button.disabled=true;
@@ -200,7 +197,7 @@ function offerImage(box,history,recipe,run){
   };
 }
 function offerTranslation(box,original,history,id,run){
-  const button=add('button','Enviar esta receta a OpenRouter para traducirla',box);
+  const button=add('button','Traducir receta al español',box);
   original.before(button);
   const status=add('p','',box);
   status.setAttribute('role','status');
@@ -216,7 +213,7 @@ function offerTranslation(box,original,history,id,run){
       const details=add('details','',box);
       add('summary','Ver original en inglés',details);
       details.append(original);
-      status.textContent=`Traducción automática · ${t.model} · ${t.tokens} tokens · $${t.usd.toFixed(7)} · ${t.ms} ms`;
+      status.textContent='Traducción automática';
       button.remove();
     }catch{
       status.textContent='No se pudo validar la traducción. Conservamos la receta original.';
@@ -230,7 +227,24 @@ function choice(label,message=label){
 choice('Cena italiana baja en carbohidratos');
 choice('Pollo'); choice('Sopa'); choice('Menos de media hora');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
-async function ask(message, translate=paid && ai.checked, display=message){
+const foods=new Set((`aceite aceitunas aguacate aguacates ajo ajos albahaca almendras arroz atun avena azucar
+berenjena brocoli calabacin calabaza camarones carne cebolla cebollas champinon champinones chile chocolate
+cilantro coco col coliflor crema espinaca espinacas fideos fresas frijoles gambas garbanzos harina huevo huevos
+jamon leche lechuga lentejas lima limon limones maiz mantequilla manzana miel mozzarella naranja nueces palta
+papa papas pasta patata patatas pavo pepino perejil pescado pimiento pimientos platano pollo queso quinoa
+res salmon sardinas tofu tomate tomates tortilla tortillas yogur yogurt zanahoria zanahorias cerdo pan
+de oliva pechuga molida rallado negro negra rojo roja verde integral dulce`).split(/\s+/));
+function ingredientsFor(message){
+  if(!paid)return '';
+  const list=message.trim().toLowerCase().replace(/^[¿¡]/,'')
+    .replace(/^(?:tengo|con|(?:quiero |busco )?(?:una )?recetas? con|qu[eé] (?:puedo )?(?:hacer|cocinar) con)\s+/,'')
+    .replace(/[.?!]+$/,'').trim();
+  const words=list.normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[\s,]+/);
+  if(words.length>15 || !words.every(w=>w==='y'||foods.has(w)))return '';
+  if(!words.some(w=>!['pollo','y','de'].includes(w)))return '';
+  return list;
+}
+async function ask(message, translate=ingredientsFor(message), display=message){
   if(!message || input.disabled)return;
   if(turns.length>=20){add('p',localize('Inicia otra charla para continuar.','Start a new chat to continue.'));return}
   input.disabled=true;
@@ -239,21 +253,17 @@ async function ask(message, translate=paid && ai.checked, display=message){
   showMemory();
   const previous=main.querySelectorAll('button:enabled');
   previous.forEach(b=>b.disabled=true);
-  ai.checked=false;
-  ai.disabled=true;
   add('p',display).className='user';
   const run=turnTrace();
   try{
     if(translate){
       try{
-        const trace=await run.request('ingredients',message);
+        const trace=await run.request('ingredients',translate);
         const terms=trace.terms.join(' ');
-        const label=turns.length?localize('Búsqueda','Search'):(trace.language==='en'?'Search':'Búsqueda');
-        add('small',`${label}: ${terms} · ${trace.model} · ${trace.tokens} tokens · $${trace.usd.toFixed(7)} · ${trace.ms} ms`);
         message='ingredients-'+trace.language+': '+terms;
       }catch{
         previous.forEach(b=>b.disabled=false);
-        add('p',localize('No pude traducir. Usa solo ingredientes o desactiva OpenRouter para buscar localmente.','Translation failed. Try ingredients only or use local search.'));
+        add('p',localize('No pude buscar esos ingredientes. Prueba con pollo o sopa.','I couldn’t search those ingredients. Try chicken or soup.'));
         return;
       }
     }
@@ -271,7 +281,6 @@ async function ask(message, translate=paid && ai.checked, display=message){
       input.placeholder='Type a message';
       input.setAttribute('aria-label','Message');
       form.querySelector('button').textContent='Send';
-      remote.lastChild.textContent=' Translate ingredients with OpenRouter for this message';
     }
     currentPreset=r.preset;
     const description=describe(currentPreset);
@@ -316,7 +325,6 @@ async function ask(message, translate=paid && ai.checked, display=message){
     previous.forEach(b=>b.disabled=false);
     add('p',localize('No se pudo consultar el índice. Intenta de nuevo.','Search failed. Please try again.'));
   }finally{
-    ai.disabled=false;
     input.disabled=false;
     saveButton.disabled=false;
     showMemory();
