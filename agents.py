@@ -14,7 +14,9 @@ Use compare for time comparisons. Match a named selection to the supplied option
 negative or unsupported constraints, allergies and nutrition comparisons requiring numbers.
 For search only, append new filters as separate strings: italian for Italian cuisine,
 low for low carb or fewer carbs, 30 for under half an hour. Other time limits need clarification.
-Append required ingredients as individual English lowercase words. No generic meal words.
+Append required dish types and ingredients as individual English lowercase words.
+Always preserve soup, salad, pasta and other named dishes. Omit generic lunch or dinner.
+Example: sopa italiana idealmente crujiente => ["es","search","italian","soup","~crispy"].
 Optional style or flavor hints start with ~, e.g. ~crispy. Never add ingredients not requested.
 Keep inherited constraints implicit. Example: ["es","search","italian","low"]."""
 
@@ -24,7 +26,9 @@ Return ["accept"] for relevant results, ["stop"] if no suitable search remains,
 or ["retry","word"] to replace optional focus with one or two English search terms.
 You can return ["retry"] to clear a focus. Hard constraints always stay in force.
 Consider alternative culinary terms for weak matches, avoid repeating prior searches.
-Never accept empty results. If no results and no optional focus remains, stop. Do not assume nutrition or missing times. No prose."""
+An empty titles_and_minutes array is a failed search. If optional_focus is nonempty and
+no results matched, output ["retry"] to search without that preference or try a synonym.
+If no results and no optional focus remains, stop. Do not assume nutrition or missing times. No prose."""
 
 ACTIONS = dict(first="1", second="2", third="3", compare="compare", faster="compare faster",
                reset="remove time limit", similar="similar recipes", clarify="unsupported")
@@ -114,6 +118,9 @@ def run(turns, find, model=None):
                 timed = True
         timed |= "30" in tags or bool(re.search(r"media hora|half an hour|\b30\s*min", text))
         required = set(previous[5].split() if previous else [])
+        for pattern, term in ((r"\b(sopa|soup)\b", "soup"), (r"\b(pollo|chicken)\b", "chicken")):
+            if re.search(pattern, text):
+                required.add(term)
         focus = set()
         for tag in tags:
             if tag not in ("italian", "low", "30"):
@@ -134,7 +141,7 @@ def run(turns, find, model=None):
             cards = reply.get("cards", [])
             evidence = [[c["title"][:100], c.get("total_minutes")] for c in cards]
             decision, *next_focus = decide("specialist", dict(message=message, searches=attempts,
-                                                             titles_and_minutes=evidence))
+                                                             optional_focus=sorted(focus), titles_and_minutes=evidence))
             if decision not in ("accept", "stop", "retry"):
                 raise ValueError("Invalid review")
             if events:
@@ -145,10 +152,15 @@ def run(turns, find, model=None):
                 if events and decision == "retry":
                     events[-1]["decision"] = "exhausted"
                 break
-            if decision != "retry" or attempt == 2 or len(next_focus) > 2 or not all(
-                    TERM.fullmatch(word) for word in next_focus):
+            if decision != "retry" or attempt == 2:
                 break
-            focus = set(next_focus)
+            proposed = {word for word in next_focus if TERM.fullmatch(word)} - required
+            if not cards and (not proposed or proposed == focus or len(proposed) > 2):
+                focus = set()
+            elif len(proposed) <= 2:
+                focus = proposed
+            else:
+                break
         if decision != "accept" and cards:
             reply = dict(language=lang, text="No encontré una opción adecuada. ¿Qué ingrediente prefieres?"
                          if lang == "es" else "No suitable match. Which ingredient would you prefer?")

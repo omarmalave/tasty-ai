@@ -18,3 +18,7 @@ The hosted chat SHALL delegate search review to a model that can change its own 
 #### Scenario: Provider failure
 - **WHEN** planning fails
 - **THEN** preserve the local chat and disclose degraded behavior
+
+#### Scenario: Optional preference with zero hits
+- **WHEN** the model requests another attempt with a repeated focus after an empty result
+- **THEN** drop the optional focus and retain the requested dish and cuisine
