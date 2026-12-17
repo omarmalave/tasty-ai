@@ -63,3 +63,9 @@ Start a fresh chat without saved filters. Select **Menos de media hora** and ask
 ## Private video
 
 Run `python3 -B rehearse.py --record` with system FFmpeg (libx264) and the refreshed timing index. The printed rehearsal directory contains walkthrough.mp4, nine Chromium screenshots and the first conversation's trace. Each screenshot appears for five seconds without audio. The second conversation starts at 00:30. Recording excludes the paid --image mode. Keep all artifacts private.
+
+## Full private review
+
+Run `python3 -B film.py LOCAL LIVE` from the repository root. Substitute the directory printed by the current --record run for LOCAL and the archived --image rehearsal directory for LIVE. Use artifacts from the same pinned dataset. The builder reads local files, reruns the deterministic probes and bounded verification, and renders 22 scenes at 15 seconds each. It reuses the historical Qwen results recorded above. No API key or new paid requests are required for assembly.
+
+The silent 1080p film uses English commentary and Spanish browser captures. Architecture starts at 00:15, chat at 01:00, traces at 02:15, code at 03:00, evaluations at 03:30 and the positive comparison at 04:15. Keep the printed MP4 and its inputs private.

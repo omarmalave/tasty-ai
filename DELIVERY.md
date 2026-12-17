@@ -93,3 +93,7 @@ Recorded and inspected all nine scenes of the 45-second offline MP4 (see DEMO.md
 ## Comparison selection checkpoint
 
 Reproduced disabled choices after comparison. Chromium now opens #1892466 by click at both widths. The offline five-turn flow still selects #1105854. No spend. The handoff summarizes the original PDF, which remains unavailable locally. The 45-second clip predates this fix and covers chat only. Next assemble the 5–10 minute private walkthrough outlined in DEMO.md with actual trace, judge and deterministic evidence, architecture and code. Keep release on hold.
+
+## Full private review checkpoint
+
+Rendered and decoded the 330-second 1080p film under outputs/beon-y3emwx01/TastyAI.mp4. Inspected all 22 scenes. The current offline rehearsal and deterministic checks accompany separately labeled historical FLUX and Qwen evidence. No new spend. See DEMO.md for reproduction. The original assignment PDF, distribution rights and explicit release approval remain outstanding. Avoid re-rendering unchanged evidence.
