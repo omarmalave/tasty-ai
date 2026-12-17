@@ -2,6 +2,7 @@
 import argparse
 import json
 import sqlite3
+import subprocess
 import threading
 from contextlib import closing
 from pathlib import Path
@@ -38,7 +39,12 @@ def verify_trace(turns, image):
         assert turns[-1]["usd"] > 0 and turns[-1]["tokens"] > 0
 
 
-def drive(page, output, image):
+def drive(page, output, image, record=False):
+    def capture(index):
+        if record:
+            page.screenshot(path=output / f"frame-{index}.png", caret="hide")
+
+    capture(0)
     page.set_default_timeout(10000)
     field = page.locator("form input")
     cards = page.locator("main > button:enabled")
@@ -56,6 +62,7 @@ def drive(page, output, image):
         elif index == 2:
             assert "cards" not in pending.value.json()
             page.get_by_text("Sin límite de tiempo", exact=True).wait_for()
+        capture(index + 1)
     article = page.locator("article")
     assert article.locator("h2").inner_text() == second
     assert article.locator("small").inner_text().endswith("#1105854")
@@ -82,7 +89,27 @@ def drive(page, output, image):
           "tokens=", turns[-1]["tokens"], "USD=", turns[-1]["usd"])
 
 
-def rehearse(image):
+    if record:
+        page.reload()
+        page.get_by_text("Menos de media hora", exact=True).click()
+        page.get_by_text("¿Cuál de las dos").wait_for()
+        capture(6)
+        page.get_by_text("¿Cuál de las dos").click()
+        page.get_by_text("la segunda tarda menos").wait_for()
+        capture(7)
+        field.fill("Me quedo con la segunda")
+        field.press("Enter")
+        article.get_by_text("RecipeNLG · #1892466").wait_for()
+        article.get_by_text("Total según la fuente · 10 min").wait_for()
+        capture(8)
+        subprocess.run([
+            "ffmpeg", "-loglevel", "error", "-framerate", "1/5", "-i", "frame-%d.png",
+            "-vf", "fps=24", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", "walkthrough.mp4",
+        ], cwd=output, check=True)
+
+
+def rehearse(image, record=False):
     output = Path(mkdtemp(prefix="rehearsal-", dir="outputs"))
     with application(0) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -90,7 +117,7 @@ def rehearse(image):
             browser = p.chromium.launch(executable_path="/usr/bin/chromium")
             page = browser.new_page(viewport={"width": 1280, "height": 850})
             page.goto(f"http://127.0.0.1:{server.server_port}/")
-            drive(page, output, image)
+            drive(page, output, image, record)
             browser.close()
         finally:
             server.shutdown()
@@ -98,5 +125,8 @@ def rehearse(image):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--image", action="store_true")
-    rehearse(parser.parse_args().image)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--image", action="store_true")
+    mode.add_argument("--record", action="store_true")
+    args = parser.parse_args()
+    rehearse(args.image, args.record)
