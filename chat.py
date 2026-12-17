@@ -26,20 +26,45 @@ def review_candidates(find, query, **filters):
     return eligible[:3], trace
 
 
+def normalize(raw):
+    return unicodedata.normalize("NFD", raw.lower()).encode("ascii", "ignore").decode()
+
+
+def language(raw):
+    text = normalize(raw)
+    if text.startswith("ingredients-en:"):
+        return "en"
+    if text.startswith("ingredients") or re.search(
+            r"\b(quiero|busco|cena|pollo|sopa|italiana|baja|con|y|para|receta)\b", text):
+        return "es"
+    english = r"\b(i|want|please|with|and|italian|low|dinner|chicken|soup|recipe|under|show|give|salmon|broccoli|beef|hello)\b"
+    return "en" if re.search(english, text) else "es"
+
+
+ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
+            "2": 1, "tercera": 2, "third": 2, "3": 2}
+
+
 def respond(turns, find):
+    lang = language(turns[0])
+
+    def say(es, en, **data):
+        return dict(language=lang, text=es if lang == "es" else en, **data)
+
     italian = low = False
     terms = set()
     under = None
     cards = []
-    reply = {}
     for raw in turns:
-        text = unicodedata.normalize("NFD", raw.lower()).encode("ascii", "ignore").decode()
-        ingredients = re.fullmatch(r"ingredients: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
-        position = re.search(r"\b(primera|segunda|tercera|[123])\b", text)
-        reset = text.strip(" .!?") == "sin limite de tiempo"
-        timed = "media hora" in text or bool(re.search(r"\b30\s*min", text))
-        if not reset and re.search(r"\b(?!30\s*min)\d+\s*(min|hora)|\bsin\b|alerg", text):
-            reply = dict(text="No puedo verificar esa restricción en esta versión.")
+        text = normalize(raw)
+        ingredients = re.fullmatch(r"ingredients(?:-en|-es)?: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
+        position = re.search(r"\b(" + "|".join(ORDINALS) + r")\b", text)
+        reset = text.strip(" .!?") in ("sin limite de tiempo", "remove time limit")
+        timed = re.search(r"media hora|half an hour|\b30\s*min", text)
+        unsupported = r"\b(?!30\s*min)\d+\s*(min|hora|hour)|\b(sin|without|no|exclude)\b|alerg|allerg"
+        if not reset and re.search(unsupported, text):
+            reply = say("No puedo verificar esa restricción en esta versión.",
+                        "I cannot verify that restriction yet.")
             cards = []
             continue
         if ingredients:
@@ -48,35 +73,41 @@ def respond(turns, find):
             under = None
         elif timed:
             under = 30
-        elif position and "tarda" not in text:
-            index = ("primera", "segunda", "tercera").index(position[0]) if not position[0].isdigit() else int(position[0])-1
-            if index < len(cards):
-                reply = dict(text="Receta original en inglés", recipe=cards[index])
+        elif re.search(r"tarda|compar|faster|quickest|fastest|quicker|less time", text):
+            if len(cards) >= 2:
+                reply = say("Las dos primeras no tienen tiempo total verificado. No puedo determinar cuál es más rápida.",
+                            "Neither of the first two has a verified total time. I cannot tell which is faster.")
             else:
-                reply = dict(text="No hay una opción disponible en esa posición.")
+                reply = say("Necesito dos opciones para comparar.", "I need two options to compare.")
             continue
-        elif "tarda" in text or "compar" in text:
-            reply = dict(text="Las dos primeras no tienen tiempo total verificado. No puedo determinar cuál es más rápida."
-                         if len(cards) >= 2 else "Necesito dos opciones para comparar.")
+        elif position:
+            index = ORDINALS[position[0]]
+            if index < len(cards):
+                reply = say("Receta original en inglés", "Original recipe", recipe=cards[index])
+            else:
+                reply = say("No hay una opción disponible en esa posición.", "That option is unavailable.")
             continue
-        elif not any(x in text for x in ("italian", "carbohidrato", "low carb", "pollo", "sopa", "cena")):
-            reply = dict(text="Prueba con cena italiana, pollo o sopa.")
+        elif not re.search(r"italian|carbohidrato|low[- ]carb|pollo|chicken|sopa|soup|cena|dinner", text):
+            reply = say("Prueba con cena italiana, pollo o sopa.", "Try Italian dinner, chicken or soup.")
             continue
-        italian |= "italian" in text
-        low |= "carbohidrato" in text or "low carb" in text
-        if "pollo" in text:
-            terms.add("chicken")
-        if "sopa" in text:
-            terms.add("soup")
+        if not ingredients:
+            italian |= "italian" in text
+            low |= bool(re.search(r"carbohidrato|low[- ]carb", text))
+            if re.search(r"pollo|chicken", text):
+                terms.add("chicken")
+            if re.search(r"sopa|soup", text):
+                terms.add("soup")
         cards, trace = review_candidates(find, " ".join(sorted(terms)), italian=italian,
                                          low_carb=low, under=under)
         if cards:
-            reply = dict(text="Candidatas según el texto original. Nutrición sin verificar.", cards=cards)
+            reply = say("Candidatas según el texto original. Nutrición sin verificar.",
+                        "Matches based on recipe text. Nutrition is unverified.", cards=cards)
         elif under:
-            reply = dict(text="No encontré tiempos verificados menores de 30 minutos. ¿Retiramos ese límite?",
-                         reset=True)
+            reply = say("No encontré tiempos verificados menores de 30 minutos. ¿Retiramos ese límite?",
+                        "No verified totals under 30 minutes. Remove the time limit?", reset=True)
         else:
-            reply = dict(text="No encontré coincidencias. Inicia otra conversación para cambiar los filtros.")
+            reply = say("No encontré coincidencias. Inicia otra conversación para cambiar los filtros.",
+                        "No matches. Start a new chat to change filters.")
         reply["trace"] = trace
     return reply
 
@@ -108,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_error(403)
                 try:
                     result = lookup(turns)
+                    result['language'] = language(turns)
                 except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
                     return self.send_error(422)
                 return self.send(json.dumps(result).encode(), "application/json")

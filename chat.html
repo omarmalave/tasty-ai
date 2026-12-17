@@ -23,6 +23,7 @@ small{color:#596655}li{margin-bottom:8px}
 const main=document.querySelector('main'), form=document.querySelector('form'), input=form.querySelector('input');
 const ai=document.querySelector('#ai'), remote=document.querySelector('#remote');
 const turns=[];
+const localize=(es,en)=>document.documentElement.lang==='en'?en:es;
 function add(tag,text,parent=main){
   const node=document.createElement(tag);
   node.textContent=text;
@@ -37,23 +38,26 @@ choice('Pollo'); choice('Sopa');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
 async function ask(message, translate=ai.checked){
   if(!message || input.disabled)return;
-  if(turns.length>=20){add('p','Inicia otra charla para continuar.');return}
+  if(turns.length>=20){add('p',localize('Inicia otra charla para continuar.','Start a new chat to continue.'));return}
   input.disabled=true;
-  main.querySelectorAll('button').forEach(b=>b.disabled=true);
-  remote.hidden=true;
+  const previous=main.querySelectorAll('button:enabled');
+  previous.forEach(b=>b.disabled=true);
+  ai.checked=false;
+  ai.disabled=true;
   add('p',message).className='user';
   try{
-    if(translate && !turns.length){
+    if(translate){
       try{
         const provider=await fetch('/ingredients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)});
         if(!provider.ok)throw Error();
         const trace=await provider.json();
         const terms=trace.terms.join(' ');
-        add('small',`Búsqueda: ${terms} · ${trace.model} · ${trace.tokens} tokens · $${trace.usd.toFixed(7)} · ${trace.ms} ms`);
-        message='ingredients: '+terms;
+        const label=turns.length?localize('Búsqueda','Search'):(trace.language==='en'?'Search':'Búsqueda');
+        add('small',`${label}: ${terms} · ${trace.model} · ${trace.tokens} tokens · $${trace.usd.toFixed(7)} · ${trace.ms} ms`);
+        message='ingredients-'+trace.language+': '+terms;
       }catch{
-        remote.hidden=false;
-        add('p','No pude traducir. Usa solo ingredientes o desactiva OpenRouter para buscar localmente.');
+        previous.forEach(b=>b.disabled=false);
+        add('p',localize('No pude traducir. Usa solo ingredientes o desactiva OpenRouter para buscar localmente.','Translation failed. Try ingredients only or use local search.'));
         return;
       }
     }
@@ -61,26 +65,38 @@ async function ask(message, translate=ai.checked){
     const response=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(turns)});
     if(!response.ok)throw Error();
     const r=await response.json();
+    if(turns.length===1)previous.forEach(b=>b.remove());
+    const en=r.language==='en';
+    if(en){
+      document.documentElement.lang='en';
+      document.querySelector('header button').textContent='New chat';
+      document.querySelector('h1').textContent='What shall we cook today?';
+      main.querySelector('p').textContent='Search by title or ingredient.';
+      input.placeholder='Type a message';
+      input.setAttribute('aria-label','Message');
+      form.querySelector('button').textContent='Send';
+      remote.lastChild.textContent=' Translate ingredients with OpenRouter for this message';
+    }
     add('p',r.text);
     if(r.cards){
       r.cards.forEach((c,i)=>choice((i+1)+'. '+c.title,String(i+1)));
       add('hr','');
-      if(r.cards.length>=2)choice('¿Cuál de las dos primeras tarda menos?');
-      choice('Menos de media hora');
+      if(r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
+      choice(en?'Under 30 minutes':'Menos de media hora');
     }
     if(r.trace){
       const detail=add('details','');
-      add('summary','Búsqueda local · '+r.trace.length+' consultas',detail);
+      add('summary',en?'Local search · '+r.trace.length:'Búsqueda local · '+r.trace.length+' consultas',detail);
       for(const a of r.trace){
-        add('p',`Límite ${a.depth} · ${a.found} resultados · ${a.accepted} aptos · ${a.ms} ms`,detail);
+        add('p',en?`Limit ${a.depth} · ${a.found} found · ${a.accepted} accepted · ${a.ms} ms`:`Límite ${a.depth} · ${a.found} resultados · ${a.accepted} aptos · ${a.ms} ms`,detail);
       }
     }
-    if(r.reset)choice('Sin límite de tiempo');
+    if(r.reset)choice(en?'Remove time limit':'Sin límite de tiempo');
     if(r.recipe){
       const box=add('article','');
       add('small','RecipeNLG · #'+r.recipe.id,box);
       add('h2',r.recipe.title,box);
-      for(const [label,tag,items] of [['Ingredientes','ul',r.recipe.ingredients],['Preparación','ol',r.recipe.directions]]){
+      for(const [label,tag,items] of [[en?'Ingredients':'Ingredientes','ul',r.recipe.ingredients],[en?'Directions':'Preparación','ol',r.recipe.directions]]){
         add('h3',label,box);
         const list=add(tag,'',box);
         items.forEach(item=>add('li',item,list));
@@ -91,9 +107,9 @@ async function ask(message, translate=ai.checked){
     if(!r.recipe)window.scrollTo(0,document.body.scrollHeight);
   }catch{
     turns.pop();
-    remote.hidden=turns.length>0;
-    add('p','No se pudo consultar el índice. Intenta de nuevo.');
-  }finally{input.disabled=false;input.focus({preventScroll:true})}
+    previous.forEach(b=>b.disabled=false);
+    add('p',localize('No se pudo consultar el índice. Intenta de nuevo.','Search failed. Please try again.'));
+  }finally{ai.disabled=false;input.disabled=false;input.focus({preventScroll:true})}
 }
 </script>
 </html>

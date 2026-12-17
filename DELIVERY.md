@@ -41,3 +41,7 @@ The deterministic specialist keeps combined filters across time reset and expand
 ## Live provider checkpoint
 
 Two Qwen ingredient requests used 148 tokens and $0.0000204 total according to OpenRouter. The Chromium run issued one request for a Spanish salmon and broccoli query, then opened 1684957 locally. The checkbox is opt-in on the first typed message only. Next extend intent handling and language persistence. Keep outputs/ai-budget.db intact, share the budget across future paid operations and keep deployment disabled until access and budget controls are ready.
+
+## Session language checkpoint
+
+English and Spanish chat replies follow first-turn lexical cues. Recipe text remains in English. Ingredient translation requires fresh consent per message. Chromium verified a Spanish selection after English comparison and a paid second-turn refinement followed by local selection. Three total provider calls across runs cost $0.0000306. Next prioritize source-grounded recipe localization and traceable specialist evaluation. Keep unverified times unknown.
