@@ -12,13 +12,25 @@ from intent import lookup, localize_recipe
 from recipes import INDEX, search
 
 
+def eligible_dish(hit, query):
+    if hit["conflict"]:
+        return False
+    if "soup" not in query.split():
+        return True
+    title = hit["title"].lower()
+    if not re.search(r"\bsoup\b", title):
+        return False
+    if re.search(r"\bsoup[ -]+(bowls?|dip|servers?|mix|base)\b|\bwith\b.*\bsoup\b", title):
+        return False
+    return not any(re.search(r"\belephant\b", item, re.I) for item in hit.get("ingredients", []))
+
+
 def review_candidates(find, query, **filters):
     trace = []
     for depth in (3, 24):
         start = time.perf_counter()
         hits = find(query, limit=depth, **filters)
-        eligible = [hit for hit in hits if not hit["conflict"] and
-                    ("soup" not in query or re.search(r"\bsoup\b", hit["title"], re.I))]
+        eligible = [hit for hit in hits if eligible_dish(hit, query)]
         trace.append(dict(depth=depth, found=len(hits), accepted=len(eligible),
                           ms=round((time.perf_counter() - start) * 1000, 2)))
         if len(eligible) >= 3 or len(hits) < depth:

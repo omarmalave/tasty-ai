@@ -56,3 +56,10 @@ Run `python3 -B verify_translation.py` with the local index and a configured key
 After building the lexical index, install the optional dependencies with `python3 -m pip install -r requirements-semantic.txt`. Run `OPENBLAS_NUM_THREADS=1 python3 -B semantic.py` from the repository root. Rebuild after any change to recipes.db. Select a dish and choose **Similar recipes** or **Recetas similares**. With the chat running, use `CHECK_VECTORS=1 python3 -B verify_chat.py` to verify selection in both languages.
 
 The local model fits [TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) and [latent semantic analysis](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.TruncatedSVD.html) on 12,000 seeded records. It projects batches of 1,024 titles and extracted ingredient names into 128 dimensions. [NumPy](https://pypi.org/project/numpy/2.3.5/) computes cosine scores over normalized vectors. The optional pins reproduce the tested Python 3.12 environment with [scikit-learn 1.8.0](https://pypi.org/project/scikit-learn/1.8.0/). Search excludes the seed and nonpositive scores. Existing SQL constraints and specialist checks still apply. This feature finds related dishes. Free-text search remains lexical.
+
+### Regression checks
+
+- `python3 -B evaluate.py` checks three fixed soup queries against source IDs reviewed from ingredients and preparation. Each missing or unexpected result loses a slot. This development set cannot measure general relevance.
+- `python3 -B evaluate.py --judge` adds two paid synthetic checks. The judge grades Spanish, comparison and uncertainty separately. Inspect the labels, token counts, latency and USD on standard output.
+- `python3 -B verify_retries.py` exhaustively checks short conflict sequences. See the project skill verify-tastyai-retries for bounds.
+- `bash .agents/skills/verify-tastyai/run.sh` exercises the browser journeys with local vectors. Keep the verification maps current with maintain-verification-skill and maintain-formal-verification-skill.
