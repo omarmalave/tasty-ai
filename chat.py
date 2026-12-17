@@ -55,8 +55,10 @@ def respond(turns, find):
     terms = set()
     under = None
     cards = []
+    selected = None
     for raw in turns:
         text = normalize(raw)
+        similar = text.strip(" .!?") in ("recetas similares", "similar recipes")
         ingredients = re.fullmatch(r"ingredients(?:-en|-es)?: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
         position = re.search(r"\b(" + "|".join(ORDINALS) + r")\b", text)
         reset = text.strip(" .!?") in ("sin limite de tiempo", "remove time limit")
@@ -66,8 +68,13 @@ def respond(turns, find):
             reply = say("No puedo verificar esa restricción en esta versión.",
                         "I cannot verify that restriction yet.")
             cards = []
+            selected = None
             continue
-        if ingredients:
+        if similar:
+            if selected is None:
+                reply = say("Elige una receta primero.", "Select a recipe first.")
+                continue
+        elif ingredients:
             terms.update(ingredients[1].split())
         elif reset:
             under = None
@@ -83,6 +90,7 @@ def respond(turns, find):
         elif position:
             index = ORDINALS[position[0]]
             if index < len(cards):
+                selected = cards[index]["id"]
                 reply = say("Receta original en inglés", "Original recipe", recipe=cards[index])
             else:
                 reply = say("No hay una opción disponible en esa posición.", "That option is unavailable.")
@@ -97,8 +105,10 @@ def respond(turns, find):
                 terms.add("chicken")
             if re.search(r"sopa|soup", text):
                 terms.add("soup")
+        ranking = {"seed": selected} if similar else {}
+        selected = None
         cards, trace = review_candidates(find, " ".join(sorted(terms)), italian=italian,
-                                         low_carb=low, under=under)
+                                         low_carb=low, under=under, **ranking)
         if cards:
             reply = say("Candidatas según el texto original. Nutrición sin verificar.",
                         "Matches based on recipe text. Nutrition is unverified.", cards=cards)
@@ -162,6 +172,9 @@ class Handler(BaseHTTPRequestHandler):
                 reply = localize_recipe(reply["recipe"])
             except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
                 return self.send_error(422)
+        elif "recipe" in reply:
+            from semantic import available
+            reply["similar"] = available()
         self.send(json.dumps(reply).encode(), "application/json")
 
 

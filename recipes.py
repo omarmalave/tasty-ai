@@ -66,20 +66,29 @@ def build(source, output, size=50000, population=2231142):
         tmp.replace(output)
 
 
-def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3):
+def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, seed=None):
     words = re.findall(r"[^\W_]+", query)
     if query.strip() and not words:
         return []
     sql = "SELECT r.* FROM recipes r"
     params = []
+    if seed is not None:
+        from semantic import neighbors
+        ranks = {i: rank for rank, i in enumerate(neighbors(seed))}
+        db.create_function("similarity_rank", 1, ranks.get, deterministic=True)
     if words:
         sql += " JOIN terms ON terms.rowid=r.id WHERE terms MATCH ?"
         params.append(" AND ".join(f'"{w}"' for w in words))
     else:
         sql += " WHERE 1"
+    if seed is not None:
+        sql += " AND similarity_rank(r.id) IS NOT NULL"
     sql += """ AND r.italian >= ? AND r.low_carb >= ?
                AND (? IS NULL OR r.total_minutes < ?) ORDER BY r.conflict, """
-    sql += "bm25(terms, 5, 1), " if words else ""
+    if seed is not None:
+        sql += "similarity_rank(r.id), "
+    elif words:
+        sql += "bm25(terms, 5, 1), "
     cur = db.execute(sql + "r.id LIMIT ?", [*params, italian, low_carb, under, under, limit])
     names = [d[0] for d in cur.description]
     result = []

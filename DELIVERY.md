@@ -49,3 +49,7 @@ English and Spanish chat replies follow first-turn lexical cues. Recipe text rem
 ## Localization checkpoint
 
 Two paid synthetic Chromium tests preserved numbers and exposed the original. Five recorded calls total cost $0.0000712. Offline Chromium checked rejection against a real selection on both viewport sizes. Next prioritize grounded specialist evaluations and semantic search. Keep actual records local during automated tests.
+
+## Local semantic checkpoint
+
+Built 50,000 local vectors with one zero vector. Chromium verified both languages at both widths. Selecting alternatives to 1105854 then the first match opened 1237551 while preserving both title constraints. No paid requests. Next freeze a relevance evaluation independent of title rules and assess specialist performance. Preserve outputs/semantic.npz with its matching database.
