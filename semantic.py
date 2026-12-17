@@ -10,10 +10,18 @@ from importlib.util import find_spec
 VECTORS = Path("outputs/semantic.npz")
 
 
+PACKED = Path("outputs/catalog.i8")
+
+
+def packed():
+    from recipes import INDEX
+    return PACKED.exists() and INDEX.exists() and PACKED.stat().st_mtime_ns >= INDEX.stat().st_mtime_ns
+
+
 def available():
     from recipes import INDEX
-    return (find_spec("numpy") is not None and VECTORS.exists() and INDEX.exists()
-            and VECTORS.stat().st_mtime_ns >= INDEX.stat().st_mtime_ns)
+    return (find_spec("numpy") is not None and (packed() or VECTORS.exists() and INDEX.exists()
+            and VECTORS.stat().st_mtime_ns >= INDEX.stat().st_mtime_ns))
 
 
 def build():
@@ -24,6 +32,9 @@ def build():
     from sklearn.preprocessing import normalize
 
     with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
+        if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+            from catalog import vectors
+            return vectors(INDEX, PACKED)
         records = db.execute("SELECT id,title,ner FROM recipes ORDER BY id")
         ids, texts = zip(*((i, f"{title} {title} " + " ".join(json.loads(ner)))
                            for i, title, ner in records))
@@ -51,6 +62,9 @@ def load_index(modified):
 def neighbors(seed):
     if not available():
         return []
+    if packed():
+        from catalog import similar
+        return similar(PACKED, seed)
     ids, vectors = load_index(VECTORS.stat().st_mtime_ns)
     pos = ids.searchsorted(seed)
     if pos >= len(ids) or ids[pos] != seed:

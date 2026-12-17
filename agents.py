@@ -13,7 +13,7 @@ Choose faster for requests for something quicker without a numeric limit, even w
 Use compare for time comparisons. Match a named selection to the supplied options in order. reset removes a time limit. Use clarify for unsafe,
 negative or unsupported constraints, allergies and nutrition comparisons requiring numbers.
 For search only, append new filters as separate strings: italian for Italian cuisine,
-low for low carb or fewer carbs, 30 for under half an hour. Other time limits need clarification.
+low for low carb or fewer carbs, 30 for under half an hour. Omit all other time values as they are parsed separately. Use vegetarian for vegetarian and japanese for Japanese. Do not invent ingredients for a cuisine.
 Append required dish types and ingredients as individual English lowercase words.
 Always preserve soup, salad, pasta and other named dishes. Omit generic lunch or dinner.
 Example: sopa italiana idealmente crujiente => ["es","search","italian","soup","~crispy"].
@@ -43,7 +43,7 @@ def infer(role, data):
                    lambda message: complete(message, prompt, "terms", 128))
 
 
-TIME = re.compile(r"media hora|half an hour|\b30\s*min")
+TIME = re.compile(r"media hora|half an hour|\b(\d{1,3})\s*min")
 TIME_WORDS = set("""quiero necesito busco dame muestra muestrame recetas receta cena comida algo platos plato
 opciones opcion que no mas de menos hasta tarden tarde duren dure demoren demore lleve lleven se haga hagan hacer
 hacerse preparar prepararse para en la las una unos un tengo solo dispongo cuento con tiempo media hora
@@ -82,7 +82,8 @@ def run(turns, find, model=None):
         context = local(history) if history else {}
         for span in spans:
             span["replay"] = True
-        time_only = TIME.search(text) and set(re.findall("[a-z]+", text)) <= TIME_WORDS
+        duration = TIME.search(text)
+        time_only = duration and set(re.findall("[a-z]+", text)) <= TIME_WORDS
         options = [] if TIME.search(text) else [card["title"][:100] for card in context.get("cards", [])]
         detected, action, *tags = decide("planner", dict(message=message, options=options,
                                                         prior=previous[0] if previous else ""))
@@ -90,11 +91,11 @@ def run(turns, find, model=None):
             raise ValueError("Invalid plan")
         if not history:
             lang = detected
-        if re.search(r"\b(?!30\s*min)\d+\s*(?:min|hora|hour)", text):
+        if re.search(r"\b\d+\s*(?:hora|hour)", text) or (duration and duration[1] == "0"):
             action = "clarify"
         elif TIME.search(text):
             action = "search"
-            tags = ["30"] if time_only else [t for t in tags if t not in ("time", "quick", "fast", "minutes")]
+            tags = ["30"] if time_only else [t for t in tags if t not in ("time", "quick", "fast", "minutes", "minute") and not t.isdigit()]
         elif context.get("reset") and text.strip(" .!") in ("si", "yes", "ok"):
             action, tags = "reset", []
         elif text.strip(" .!") in ("sin limite de tiempo", "remove time limit"):
@@ -105,7 +106,7 @@ def run(turns, find, model=None):
         if re.search(r"\b(cual|which)\b.*(mas rapid[oa]|faster|fastest|tarda menos)", text):
             action = "compare"
         faster = action == "faster" or bool(re.search(r"algo mas rapid[oa]|algo mas veloz|something quicker", text))
-        if faster and not TIME.search(text) and previous and previous[4] in ("30", "31"):
+        if faster and not TIME.search(text) and previous and previous[4] != "0":
             cards = context.get("cards", [])
             known = [(card["total_minutes"], i) for i, card in enumerate(cards, 1) if card.get("total_minutes")]
             if known:
@@ -135,19 +136,20 @@ def run(turns, find, model=None):
 
         italian = "italian" in tags or "italian" in text or bool(previous and previous[2] == "1")
         low = "low" in tags or bool(re.search(r"carbohidrato|low[- ]carb|less carbs|fewer carbs", text)) or bool(previous and previous[3] == "1")
-        timed = bool(previous and previous[4] in ("30", "31"))
-        for item in history[1:]:
-            if normalize(item) in ("sin limite de tiempo", "remove time limit"):
-                timed = False
-            elif re.search(r"media hora|half an hour|\b30\s*min", normalize(item)):
-                timed = True
-        timed |= "30" in tags or bool(re.search(r"media hora|half an hour|\b30\s*min", text))
         inclusive = bool(re.search(r"no (?:duren |tarden |demoren |tengo |lleven )?mas de|como maximo|hasta |\bo menos|at most|no more than|or less", text))
-        bound = 31 if inclusive or (previous and previous[4] == "31" and not re.search(r"menos de|under ", text)) else 30
+        bound = int(previous[4]) if previous else 0
+        if duration:
+            bound = int(duration[1] or 30) + int(inclusive)
+        elif "30" in tags:
+            bound = 30
         required = set(previous[5].split() if previous else [])
         for pattern, term in ((r"\b(sopa|soup)\b", "soup"), (r"\b(pollo|chicken)\b", "chicken")):
             if re.search(pattern, text):
                 required.add(term)
+        if re.search(r"\bvegetarian[oa]?s?\b", text):
+            required.add("vegetarian")
+        if re.search(r"\b(?:japones[ae]?s?|japanese)\b", text):
+            required.add("japanese")
         focus = set()
         for tag in tags:
             if tag not in ("italian", "low", "30"):
@@ -157,7 +159,7 @@ def run(turns, find, model=None):
             terms = sorted(required | focus)
             if len(terms) > 6 or not all(TERM.fullmatch(t) for t in terms):
                 raise ValueError("Invalid query")
-            preset = f"preset:{lang}:{int(italian)}:{int(low)}:{bound if timed else 0}:{' '.join(terms)}"
+            preset = f"preset:{lang}:{int(italian)}:{int(low)}:{bound}:{' '.join(terms)}"
             if preset in attempts:
                 if events:
                     events[-1]["decision"] = "duplicate"

@@ -81,3 +81,9 @@ The Render service requires a password and same-origin submissions. Setting OPEN
 The index stores estimates separately from declared totals. Source totals win. See [timing.py](timing.py) for reviewed snapshot IDs and conservative assembly estimates. Unknown totals cannot satisfy a time filter. A faster request uses a sub-30-minute search, without guaranteeing a shorter duration than every previous option. Inclusive 30-minute requests use an exclusive integer bound of 31. Ingredient-based dietary matches are qualitative, without measured macros.
 
 The hosted Spanish response waits for translated titles or the complete selected recipe. If numeric validation fails, the server retries affected lines once with quantities masked and checks the restored values. Failed validation blocks display. This protects numeric expressions but cannot prove semantic equivalence.
+
+### Full deployment index
+
+The hosted build supersedes the development sample. [catalog.py](catalog.py) streams all pinned rows into SQLite. A contentless FTS5 table indexes titles, ingredients and inferred categories. Compressed source fields are decoded for shortlisted rows. Timing evidence is separate and indexed. The vegetarian filter combines plant ingredients, animal-product exclusions and checks of shortlisted directions. Cuisine tags are title cues or regional dish names. These heuristics have incomplete coverage.
+
+The full semantic model fits 40,000 seeded documents. It projects 2,048 rows at a time to 128 normalized coordinates and stores signed bytes in source order. Similarity search scans blocks of 8,192 vectors, retains a score per document and ranks positive matches within active filters. Filtered alternatives combine latent similarity with title overlap to favor the same type of dish. Quantization can change near ties. The development NPZ format remains available for sample builds.

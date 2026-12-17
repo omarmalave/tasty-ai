@@ -1,0 +1,1 @@
+- [x] 1.1 Build the full catalog and verify filtered retrieval, semantic neighbors and browser selection.

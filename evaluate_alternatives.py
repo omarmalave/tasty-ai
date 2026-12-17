@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import zlib
 from contextlib import closing
 from statistics import mean
 
@@ -31,7 +32,11 @@ def compare(db):
     scores = []
     for name, (flag, family) in FAMILIES.items():
         if flag not in pools:
-            rows = db.execute(f"SELECT id,title,ner FROM recipes WHERE {flag}=1 AND conflict=0")
+            if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+                rows = ((i, title, json.loads(zlib.decompress(data))[-1]) for i, title, data in
+                        db.execute(f"SELECT id,title,payload FROM recipes WHERE {flag}=1 AND conflict=0"))
+            else:
+                rows = db.execute(f"SELECT id,title,ner FROM recipes WHERE {flag}=1 AND conflict=0")
             pools[flag] = {
                 i: set(re.findall(r"\w+", (title + " " + " ".join(json.loads(ner))).lower()))
                 for i, title, ner in rows
@@ -62,8 +67,12 @@ def audit(db, ids, source=SOURCE):
             raise ValueError("Unexpected schema")
         for i, row in enumerate(reader, 1):
             if i in pending:
-                stored = db.execute("SELECT title,ingredients,directions,link,source,ner FROM recipes WHERE id=?",
-                                    (i,)).fetchone()
+                if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+                    title, data = db.execute("SELECT title,payload FROM recipes WHERE id=?", (i,)).fetchone()
+                    stored = (title, *json.loads(zlib.decompress(data)))
+                else:
+                    stored = db.execute("SELECT title,ingredients,directions,link,source,ner FROM recipes WHERE id=?",
+                                        (i,)).fetchone()
                 if stored != tuple(row[1:]):
                     raise ValueError(f"Source mismatch at {i}")
                 pending.remove(i)

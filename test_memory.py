@@ -20,7 +20,7 @@ class MemoryTests(unittest.TestCase):
 
     def test_invalid(self):
         find = Mock(return_value=[])
-        for invalid in ("preset:en:0:1:90:chicken", "preset:es:1:1:0:pollo!", "preset:es:1:0:0:" + "a" * 31):
+        for invalid in ("preset:en:0:1:1500:chicken", "preset:es:1:1:0:pollo!", "preset:es:1:0:0:" + "a" * 31):
             with self.assertRaises(ValueError):
                 respond([invalid], find)
         find.assert_not_called()
