@@ -16,9 +16,14 @@ article{background:white;padding:20px;border-radius:18px;overflow-wrap:anywhere}
 small{color:#596655}li{margin-bottom:8px}
 header{flex-wrap:wrap}header button{font-size:14px;padding:8px 12px}details{overflow-wrap:anywhere}summary{cursor:pointer}
 article img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:18px}
+#saved{background:#e9efdf;padding:12px;border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
+#saved button,#save{padding:7px 12px;font-size:14px;margin:5px}
+#memory-note{display:block}
 </style>
 <header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button><button id="export" disabled>Exportar trazas</button></header>
+<aside id="saved" hidden></aside>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
+<button id="save" hidden></button><small id="memory-note" aria-live="polite"></small>
 <label id="remote"><input type="checkbox" id="ai"> Traducir solo ingredientes con OpenRouter</label>
 <form><input required maxlength="300" aria-label="Mensaje" placeholder="Escribe tu mensaje"><button>Enviar</button></form>
 <script>
@@ -32,6 +37,62 @@ function add(tag,text,parent=main){
   parent.append(node);
   return node;
 }
+const storageKey='tastyai.preferences.v1';
+const savedBox=document.querySelector('#saved');
+const saveButton=document.querySelector('#save');
+const memoryNote=document.querySelector('#memory-note');
+let currentPreset=null;
+function describe(value){
+  if(typeof value!=='string' || value.length>300)return '';
+  const match=/^preset:(es|en):([01]):([01]):(0|30):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)$/.exec(value);
+  if(!match)return '';
+  const [,lang,cuisine,diet,time,keywords]=match;
+  const en=lang==='en';
+  return [cuisine==='1' && (en?'Italian':'Italiana'),
+          diet==='1' && (en?'Low carb':'Baja en carbohidratos'),
+          time==='30' && '< 30 min',keywords].filter(Boolean).join(' · ');
+}
+function showMemory(){
+  savedBox.replaceChildren();
+  try{
+    const value=localStorage.getItem(storageKey);
+    const label=describe(value);
+    savedBox.hidden=!label;
+    if(!label)return;
+    const en=turns.length?document.documentElement.lang==='en':value.startsWith('preset:en:');
+    add('small',(en?'Saved here · ':'Guardado aquí · ')+label,savedBox);
+    if(!turns.length){
+      const resume=add('button',en?'Use preferences':'Usar preferencias',savedBox);
+      resume.id='resume';
+      resume.onclick=()=>ask(value,false,label);
+      resume.disabled=input.disabled;
+    }
+    const remove=add('button',en?'Forget':'Olvidar',savedBox);
+    remove.id='forget';
+    remove.onclick=()=>{
+      try{
+        localStorage.removeItem(storageKey);
+        memoryNote.textContent=localize('Preferencias borradas.','Preferences removed.');
+        showMemory();
+      }catch{storageError()}
+    };
+  }catch{storageError()}
+}
+function storageError(){
+  savedBox.hidden=true;
+  saveButton.hidden=true;
+  memoryNote.textContent=localize('Almacenamiento local no disponible.','Local storage unavailable.');
+}
+saveButton.onclick=()=>{
+  if(!currentPreset || !describe(currentPreset))return;
+  try{
+    localStorage.setItem(storageKey,currentPreset);
+    memoryNote.textContent=localize('Guardado en este navegador.','Saved in this browser.');
+    showMemory();
+  }catch{storageError()}
+};
+window.addEventListener('storage',showMemory);
+showMemory();
 const records=[];
 let pending=0;
 const download=document.querySelector('#export');
@@ -167,15 +228,18 @@ function choice(label,message=label){
 choice('Cena italiana baja en carbohidratos');
 choice('Pollo'); choice('Sopa');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
-async function ask(message, translate=ai.checked){
+async function ask(message, translate=ai.checked, display=message){
   if(!message || input.disabled)return;
   if(turns.length>=20){add('p',localize('Inicia otra charla para continuar.','Start a new chat to continue.'));return}
   input.disabled=true;
+  saveButton.disabled=true;
+  memoryNote.textContent='';
+  showMemory();
   const previous=main.querySelectorAll('button:enabled');
   previous.forEach(b=>b.disabled=true);
   ai.checked=false;
   ai.disabled=true;
-  add('p',message).className='user';
+  add('p',display).className='user';
   const run=turnTrace();
   try{
     if(translate){
@@ -207,6 +271,10 @@ async function ask(message, translate=ai.checked){
       form.querySelector('button').textContent='Send';
       remote.lastChild.textContent=' Translate ingredients with OpenRouter for this message';
     }
+    currentPreset=r.preset;
+    const description=describe(currentPreset);
+    saveButton.hidden=!description;
+    saveButton.textContent=localize('Guardar en este navegador','Save in this browser')+' · '+description;
     add('p',r.text);
     if(r.cards){
       r.cards.forEach((c,i)=>choice((i+1)+'. '+c.title,String(i+1)));
@@ -241,7 +309,13 @@ async function ask(message, translate=ai.checked){
     turns.pop();
     previous.forEach(b=>b.disabled=false);
     add('p',localize('No se pudo consultar el índice. Intenta de nuevo.','Search failed. Please try again.'));
-  }finally{ai.disabled=false;input.disabled=false;input.focus({preventScroll:true})}
+  }finally{
+    ai.disabled=false;
+    input.disabled=false;
+    saveButton.disabled=false;
+    showMemory();
+    input.focus({preventScroll:true});
+  }
 }
 </script>
 </html>

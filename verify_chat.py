@@ -30,6 +30,49 @@ def check_accounting(page):
     page.unroute("**/ingredients")
 
 
+def check_memory(page, browser):
+    page.reload()
+    calls = []
+    def capture(request):
+        if request.method == "POST":
+            calls.append(request.url.split("/")[-1])
+    page.on("request", capture)
+    page.locator("form input").fill("Italian low-carb dinner")
+    page.locator("form input").press("Enter")
+    page.locator("#save").click()
+    assert page.evaluate("localStorage.getItem('tastyai.preferences.v1')") == "preset:en:1:1:0:"
+    isolated = browser.new_page()
+    isolated.goto(page.url)
+    assert isolated.locator("#saved").is_hidden()
+    isolated.evaluate("localStorage.setItem('tastyai.preferences.v1', 'preset:es:0:0:90:chicken')")
+    isolated.reload()
+    assert isolated.locator("#saved").is_hidden()
+    isolated.add_init_script("""Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('blocked', 'SecurityError') }
+    })""")
+    isolated.reload()
+    isolated.get_by_text("Pollo", exact=True).click()
+    isolated.get_by_text("Candidatas según").wait_for()
+    assert isolated.locator("#save").is_hidden()
+    isolated.get_by_text("Almacenamiento local no disponible.").wait_for()
+    isolated.close()
+    page.get_by_text("New chat", exact=True).click()
+    page.locator("#resume").wait_for()
+    assert calls == ["chat"]
+    page.locator("#ai").check()
+    page.locator("#resume").click()
+    page.get_by_text("Which of the first two").wait_for()
+    assert not page.locator("#ai").is_checked()
+    page.locator("main > button:enabled").nth(1).click()
+    page.get_by_text("RecipeNLG · #1105854").wait_for()
+    assert calls == ["chat"] * 3
+    page.locator("#forget").click()
+    page.reload()
+    assert page.locator("#saved").is_hidden()
+    assert page.evaluate("localStorage.getItem('tastyai.preferences.v1')") is None
+    page.remove_listener("request", capture)
+
+
 def check_neighbors(page, label):
     if os.getenv("CHECK_VECTORS") != "1":
         return
@@ -76,6 +119,7 @@ with sync_playwright() as p:
         assert last["unknownCharges"] == 2 and last["actions"][-1]["status"] == "failed"
         check_neighbors(page, "Recetas similares")
         check_accounting(page)
+        check_memory(page, browser)
         page.reload()
         page.locator("form input").fill("Sopa italiana de pollo en menos de 30 minutos")
         page.locator("form input").press("Enter")

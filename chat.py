@@ -57,6 +57,9 @@ ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
             "2": 1, "tercera": 2, "third": 2, "3": 2}
 
 
+PRESET = re.compile(r"preset:(es|en):([01]):([01]):(0|30):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)")
+
+
 def respond(turns, find, spans=None):
     lang = language(turns[0])
 
@@ -70,19 +73,27 @@ def respond(turns, find, spans=None):
     selected = None
     for number, raw in enumerate(turns, 1):
         text = normalize(raw)
+        preset = PRESET.fullmatch(raw)
+        if text.startswith("preset:") and (number != 1 or not preset):
+            raise ValueError("Invalid saved search")
         similar = text.strip(" .!?") in ("recetas similares", "similar recipes")
         ingredients = re.fullmatch(r"ingredients(?:-en|-es)?: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
         position = re.search(r"\b(" + "|".join(ORDINALS) + r")\b", text)
         reset = text.strip(" .!?") in ("sin limite de tiempo", "remove time limit")
         timed = re.search(r"media hora|half an hour|\b30\s*min", text)
         unsupported = r"\b(?!30\s*min)\d+\s*(min|hora|hour)|\b(sin|without|no|exclude)\b|alerg|allerg"
-        if not reset and re.search(unsupported, text):
+        if not preset and not reset and re.search(unsupported, text):
             reply = say("No puedo verificar esa restricción en esta versión.",
                         "I cannot verify that restriction yet.")
             cards = []
             selected = None
             continue
-        if similar:
+        if preset:
+            lang, cuisine, diet, minutes, keywords = preset.groups()
+            italian, low = cuisine == "1", diet == "1"
+            under = int(minutes) or None
+            terms.update(keywords.split())
+        elif similar:
             if selected is None:
                 reply = say("Elige una receta primero.", "Select a recipe first.")
                 continue
@@ -110,7 +121,7 @@ def respond(turns, find, spans=None):
         elif not re.search(r"italian|carbohidrato|low[- ]carb|pollo|chicken|sopa|soup|cena|dinner", text):
             reply = say("Prueba con cena italiana, pollo o sopa.", "Try Italian dinner, chicken or soup.")
             continue
-        if not ingredients:
+        if not ingredients and not preset:
             italian |= "italian" in text
             low |= bool(re.search(r"carbohidrato|low[- ]carb", text))
             if re.search(r"pollo|chicken", text):
@@ -132,6 +143,8 @@ def respond(turns, find, spans=None):
         else:
             reply = say("No encontré coincidencias. Inicia otra conversación para cambiar los filtros.",
                         "No matches. Start a new chat to change filters.")
+        if len(terms) <= 6 and (terms or italian or low or under):
+            reply["preset"] = f"preset:{lang}:{int(italian)}:{int(low)}:{under or 0}:{' '.join(sorted(terms))}"
         reply["trace"] = trace
     return reply
 
@@ -202,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
         spans = []
         try:
             reply = respond(turns, self.server.find, spans)
+        except ValueError:
+            return self.send_error(400)
         except RetrievalError:
             return self.send_error(503, "Recipe search unavailable")
         interaction = dict(turn=len(turns), spans=spans,
