@@ -20,7 +20,7 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 
 ### D. Browser experience
 - [x] In the web client, test recommendation cards, comparisons, selection and unknown values. Drive the Spanish flow in a browser against B, then repeat with C in E.
-- [ ] Record first render and interaction timings on the same device before and after changes. Investigate repeatable regressions over 20% before merging.
+- [x] Record first render and interaction timings on the same device before and after changes. Investigate repeatable regressions over 20% before merging.
 
 ### E. Integrated verification and submission
 - [ ] Connect image generation, run deterministic and model-judge evaluations, and capture real latency, tokens, cost and orchestration traces. Compare against C and D and rerun regressions.
@@ -105,3 +105,7 @@ An unavailable ordinal left a prior similarity seed active. Fixed in 0e6b3b1. Th
 ## Alternative retrieval checkpoint
 
 Froze title families before scoring. Production semantic mean recall@3 was 32.72% against 24.38% token Jaccard on 27 seeds. Verified the pinned digest and all 89 unique seed and result rows against the CSV. No ranking changes or provider spend. Next check the outstanding browser performance measurements against available prior evidence. Keep deployment private.
+
+## Browser performance checkpoint
+
+Measured the prior chat at 63d3bbc and the current chat at 9d21dd5 on the same host. See DEMO.md for both viewport tables and limitations. The largest median increase was 9.7% on desktop comparison. No 20% review trigger or provider spend. No UI tuning indicated. Keep existing media private. Next reconcile the remaining integration checklist against stored live evidence before deciding whether further work is needed.
