@@ -45,3 +45,7 @@ Two Qwen ingredient requests used 148 tokens and $0.0000204 total according to O
 ## Session language checkpoint
 
 English and Spanish chat replies follow first-turn lexical cues. Recipe text remains in English. Ingredient translation requires fresh consent per message. Chromium verified a Spanish selection after English comparison and a paid second-turn refinement followed by local selection. Three total provider calls across runs cost $0.0000306. Next prioritize source-grounded recipe localization and traceable specialist evaluation. Keep unverified times unknown.
+
+## Localization checkpoint
+
+Two paid synthetic Chromium tests preserved numbers and exposed the original. Five recorded calls total cost $0.0000712. Offline Chromium checked rejection against a real selection on both viewport sizes. Next prioritize grounded specialist evaluations and semantic search. Keep actual records local during automated tests.

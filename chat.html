@@ -30,6 +30,41 @@ function add(tag,text,parent=main){
   parent.append(node);
   return node;
 }
+function renderRecipe(parent,recipe,en){
+  add('h2',recipe.title,parent);
+  for(const [label,tag,items] of [[en?'Ingredients':'Ingredientes','ul',recipe.ingredients],[en?'Directions':'Preparación','ol',recipe.directions]]){
+    add('h3',label,parent);
+    const list=add(tag,'',parent);
+    items.forEach(item=>add('li',item,list));
+  }
+}
+function offerTranslation(box,original,history,id){
+  const button=add('button','Enviar esta receta a OpenRouter para traducirla',box);
+  original.before(button);
+  const status=add('p','',box);
+  status.setAttribute('role','status');
+  button.after(status);
+  button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent='Traduciendo…';
+    try{
+      const response=await fetch('/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns:history,id})});
+      if(!response.ok)throw Error();
+      const t=await response.json();
+      if(t.recipe.id!==id)throw Error();
+      const translated=add('section','',box);
+      renderRecipe(translated,t.recipe,false);
+      const details=add('details','',box);
+      add('summary','Ver original en inglés',details);
+      details.append(original);
+      status.textContent=`Traducción automática · ${t.model} · ${t.tokens} tokens · $${t.usd.toFixed(7)} · ${t.ms} ms`;
+      button.remove();
+    }catch{
+      status.textContent='No se pudo validar la traducción. Conservamos la receta original.';
+      button.disabled=false;
+    }
+  };
+}
 function choice(label,message=label){
   add('button',label).onclick=()=>ask(message, false);
 }
@@ -95,12 +130,9 @@ async function ask(message, translate=ai.checked){
     if(r.recipe){
       const box=add('article','');
       add('small','RecipeNLG · #'+r.recipe.id,box);
-      add('h2',r.recipe.title,box);
-      for(const [label,tag,items] of [[en?'Ingredients':'Ingredientes','ul',r.recipe.ingredients],[en?'Directions':'Preparación','ol',r.recipe.directions]]){
-        add('h3',label,box);
-        const list=add(tag,'',box);
-        items.forEach(item=>add('li',item,list));
-      }
+      const original=add('section','',box);
+      renderRecipe(original,r.recipe,en);
+      if(!en)offerTranslation(box,original,[...turns],r.recipe.id);
       box.scrollIntoView();
     }
     input.value='';

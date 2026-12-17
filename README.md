@@ -41,6 +41,12 @@ Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and 
 
 ### Optional ingredient translation
 
-Set OPENROUTER_API_KEY in the server environment or private .env file. Before any ingredient message, check the OpenRouter box and type only positive ingredients such as “salmón y brócoli”. Only the checked message goes to OpenRouter. Consent clears after submission. Suggested buttons, previous messages and recipe records stay local. The opening message sets the conversation language using keyword cues. Ambiguous inputs default to Spanish. Review the returned keywords. This mode cannot guarantee dietary restrictions or allergen safety.
+Set OPENROUTER_API_KEY in the server environment or private .env file. Before any ingredient message, check the OpenRouter box and type only positive ingredients such as “salmón y brócoli”. For ingredient lookup only the checked message goes to OpenRouter. Consent clears after submission. Suggested buttons, previous messages and recipe records stay local during lookup. The opening message sets the conversation language using keyword cues. Ambiguous inputs default to Spanish. Review the returned keywords. This mode cannot guarantee dietary restrictions or allergen safety.
 
 With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to include one paid request. Leave the flag unset for offline checks. The model is [Qwen3 30B Instruct](https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507). Checked [pricing and structured output availability](https://openrouter.ai/api/v1/models) on 2026-12-17. The local ledger in outputs/ai-budget.db reserves one cent per attempt including failures. Preserve it across runs. This guard covers this workspace only. Do not replicate it across deployments without shared accounting and an upstream spending cap.
+
+### Spanish recipe translation
+
+After selection, the Spanish interface offers a separate paid translation button. Use it only for recipes you have permission to send. It shares the selected title, ingredients and steps with OpenRouter on a zero-data-retention route. Original text stays accessible. The server checks the selected ID, line count and numeric expressions. Review units and meaning against the original. The checks cannot establish translation accuracy.
+
+Run `python3 -B verify_translation.py` with the local index and a configured key for one paid Chromium smoke test. It substitutes a synthetic recipe before invoking the provider. The ordinary browser suite simulates rejection without sending any recipes.
