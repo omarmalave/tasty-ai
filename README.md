@@ -2,6 +2,12 @@
 
 TastyAI is a bilingual recipe chat over 50,000 RecipeNLG records. Refine a search across turns, compare reported total times, select a recipe and explore similar dishes. The low-carb filter uses title cues. The app cannot verify nutritional suitability or compare nutrient amounts.
 
+## Hosted agent workflow
+
+With the server key enabled, Render uses [agents.py](agents.py) for free-text interpretation and search review. The current message, normalized search constraints and limited recipe evidence go to OpenRouter. Selecting a dish automatically requests an illustration and, for Spanish sessions, a translation of the source. Use only with authorized data. Inspect **Actividad** or **Activity** for the decision sequence, MCP spans, tokens, cost and export. Source titles may remain English. The final translation falls back to the original if validation fails.
+
+Run `python3 -B verify_agents.py` to exercise this path with real MCP and synthetic provider responses. The default local chat and earlier video retain the prototype controls described below. The recorded video predates the hosted agent workflow.
+
 ## Private BEON review
 
 - Read the [architecture](ARCHITECTURE.md) for orchestration, MCP, retrieval and spending controls.

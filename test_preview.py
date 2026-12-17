@@ -38,9 +38,9 @@ class PreviewTests(unittest.TestCase):
                     return response.status, body
 
                 self.assertEqual(request("/health", "")[0], 200)
-                for path in ("/", "/chat", "/translate", "/image", "/ingredients"):
+                for path in ("/", "/chat", "/translate", "/image", "/ingredients", "/agent"):
                     self.assertEqual(request(path, "wrong")[0], 401)
-                for path in ("/translate", "/image", "/ingredients"):
+                for path in ("/translate", "/image", "/ingredients", "/agent"):
                     self.assertEqual(request(path)[0], 403)
                 self.assertEqual(request("/chat", origin="https://elsewhere.example")[0], 403)
                 self.assertEqual(request("/chat", domain="elsewhere.example")[0], 403)
