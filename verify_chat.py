@@ -33,6 +33,8 @@ with sync_playwright() as p:
         page.get_by_text("No encontré tiempos").wait_for()
         assert page.locator("article small").inner_text().endswith("#1105854")
         assert page.locator("article ol li").count()
+        page.get_by_text("Traza del turno 5").click()
+        page.locator("details[open]").get_by_text("Historial #1 · MCP").first.wait_for()
         page.route("**/translate", lambda route: route.fulfill(status=422))
         page.get_by_text("Enviar esta receta").click()
         page.get_by_text("Conservamos la receta").wait_for()

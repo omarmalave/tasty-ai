@@ -119,6 +119,17 @@ async function ask(message, translate=ai.checked){
       if(r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
       choice(en?'Under 30 minutes':'Menos de media hora');
     }
+    if(r.interaction){
+      const run=r.interaction;
+      const panel=add('details','');
+      add('summary',localize('Traza del turno','Turn trace')+' '+run.turn+' · '+run.ms+' ms',panel);
+      if(run.spans.length)add('p',en?'Orchestrator → Specialist → MCP search_recipes':'Orquestador → Especialista → MCP search_recipes',panel);
+      for(const span of run.spans){
+        const stage=span.replay?localize('Historial','Replay'):localize('Actual','Current');
+        add('small',stage+' #'+span.turn+' · MCP · '+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
+        add('br','',panel);
+      }
+    }
     if(r.trace){
       const detail=add('details','');
       add('summary',en?'Local search · '+r.trace.length:'Búsqueda local · '+r.trace.length+' consultas',detail);

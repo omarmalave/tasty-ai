@@ -57,3 +57,7 @@ Built 50,000 local vectors with one zero vector. Chromium verified both language
 ## Evaluation checkpoint
 
 The specialist recovered 9 of 9 reviewed soup slots from a 7 of 9 baseline. These are development examples. The judge failed joint grading and passed isolated controls twice. Bounded retry verification covered 511 sequences and caught a scratch mutation. Chromium passed both widths. The ledger records 15 calls totaling $0.0002871 including calibration failures. Next implement a narrow MCP tool boundary and interaction traces. Broader relevance and model quality remain open.
+
+## MCP checkpoint
+
+The loopback chat now calls search_recipes through the Python MCP SDK. Three filter cases matched direct SQLite results. Chromium verified the open fifth-turn trace and both language flows at both widths. No provider calls. Next consolidate local and provider spans into interaction-level accounting and address replay cost. No deployment yet.

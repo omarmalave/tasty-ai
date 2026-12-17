@@ -4,12 +4,11 @@ import re
 import sqlite3
 import time
 import unicodedata
-from contextlib import closing
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from intent import lookup, localize_recipe
-from recipes import INDEX, search
 
 
 def eligible_dish(hit, query):
@@ -57,7 +56,7 @@ ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
             "2": 1, "tercera": 2, "third": 2, "3": 2}
 
 
-def respond(turns, find):
+def respond(turns, find, spans=None):
     lang = language(turns[0])
 
     def say(es, en, **data):
@@ -68,7 +67,7 @@ def respond(turns, find):
     under = None
     cards = []
     selected = None
-    for raw in turns:
+    for number, raw in enumerate(turns, 1):
         text = normalize(raw)
         similar = text.strip(" .!?") in ("recetas similares", "similar recipes")
         ingredients = re.fullmatch(r"ingredients(?:-en|-es)?: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
@@ -121,6 +120,8 @@ def respond(turns, find):
         selected = None
         cards, trace = review_candidates(find, " ".join(sorted(terms)), italian=italian,
                                          low_carb=low, under=under, **ranking)
+        if spans is not None:
+            spans.extend(dict(a, turn=number, replay=number < len(turns)) for a in trace)
         if cards:
             reply = say("Candidatas según el texto original. Nutrición sin verificar.",
                         "Matches based on recipe text. Nutrition is unverified.", cards=cards)
@@ -132,6 +133,27 @@ def respond(turns, find):
                         "No matches. Start a new chat to change filters.")
         reply["trace"] = trace
     return reply
+
+
+class RetrievalError(Exception):
+    pass
+
+
+@contextmanager
+def application(port=8077):
+    from recipe_tools import connect
+    with connect() as call, HTTPServer(("127.0.0.1", port), Handler) as http:
+        def find(query, **filters):
+            try:
+                result = call(query=query, **filters)
+            except Exception as error:
+                raise RetrievalError from error
+            if result.isError or not result.structuredContent:
+                raise RetrievalError("Recipe tool failed")
+            return result.structuredContent["recipes"]
+
+        http.find = find
+        yield http
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -175,8 +197,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (ValueError, RecursionError):
             return self.send_error(400)
-        with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
-            reply = respond(turns, lambda q, **kw: search(db, q, **kw))
+        start = time.perf_counter()
+        spans = []
+        try:
+            reply = respond(turns, self.server.find, spans)
+        except RetrievalError:
+            return self.send_error(503, "Recipe search unavailable")
+        reply["interaction"] = dict(turn=len(turns), spans=spans,
+                                    ms=round((time.perf_counter() - start) * 1000, 2))
         if self.path == "/translate":
             if reply.get("recipe", {}).get("id") != expected_id or reply["language"] != "es":
                 return self.send_error(400)
@@ -191,4 +219,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer(("127.0.0.1", 8077), Handler).serve_forever()
+    with application() as http:
+        http.serve_forever()
