@@ -75,3 +75,9 @@ Browser traces record request durations, specialist depths, hits, accepted count
 [OpenSpec](openspec/changes) records proposals, designs, scenarios and tasks. Profiling is archived. Active changes still require reconciliation with the final implementation. The [verification map](.agents/skills/verify-tastyai/features/README.md) covers browser journeys. [verify_retries.py](verify_retries.py) checks all 511 conflict sequences through length eight for a stable prefix backend. A scratch mutation changing the retry depth from 24 to 4 failed. The check does not prove relevance or model quality.
 
 The Render service requires a password and same-origin submissions. Setting OPENROUTER_API_KEY enables optional paid actions. Before each production call the app checks cumulative key usage at /api/v1/key and rejects reservations above $24, leaving $1 against the project cap. The same key must remain in use across restarts. Provider reporting delays, concurrent deployments and key rotation prevent a hard distributed guarantee. The SQLite ledger on free Render storage is ephemeral. Keep secrets and traces outside Git.
+
+### Hosted dinner timing and localization
+
+The index stores estimates separately from declared totals. Source totals win. See [timing.py](timing.py) for reviewed snapshot IDs and conservative assembly estimates. Unknown totals cannot satisfy a time filter. A faster request uses a sub-30-minute search, without guaranteeing a shorter duration than every previous option. Inclusive 30-minute requests use an exclusive integer bound of 31. Ingredient-based dietary matches are qualitative, without measured macros.
+
+The hosted Spanish response waits for translated titles or the complete selected recipe. If numeric validation fails, the server retries affected lines once with quantities masked and checks the restored values. Failed validation blocks display. This protects numeric expressions but cannot prove semantic equivalence.

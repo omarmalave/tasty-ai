@@ -104,7 +104,7 @@ with sync_playwright() as p:
             page.locator("form input").fill(msg)
             page.locator("form input").press("Enter")
             page.locator("form input:enabled").wait_for()
-        page.get_by_text("No encontré tiempos").wait_for()
+        page.get_by_text("No encontré opciones").wait_for()
         assert page.locator("article small").inner_text().endswith("#1105854")
         assert page.locator("article ol li").count()
         page.get_by_text("Traza del turno 5").click()

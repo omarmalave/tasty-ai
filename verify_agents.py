@@ -15,13 +15,13 @@ class Hosted(Handler):
 def verify():
     responses = [
         ["es", "search", "italian", "low", "~impossibleingredient"],
-        ["retry"], ["accept"], ["es", "faster"], ["es", "search", "30"],
-        ["stop"], ["es", "reset"], ["es", "second"],
+        ["retry"], ["accept"], ["es", "faster"], ["accept"], ["es", "search", "30"],
+        ["accept"], ["es", "compare"], ["es", "second"],
     ]
     usage = dict(model="fixture", tokens=10, usd=0.00001, ms=1)
 
     def translate(recipe):
-        return dict(recipe=dict(recipe, title="Rollitos de carne"), **usage)
+        return dict(recipe=dict(recipe, title="Camarones al ajillo"), **usage)
 
     def image(recipe):
         return dict(id=recipe["id"], image="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==", **usage)
@@ -32,32 +32,37 @@ def verify():
             browser = p.chromium.launch(executable_path="/usr/bin/chromium")
             for width in (390, 1280):
                 with patch("agents.infer", side_effect=[(r, usage) for r in responses]), \
-                        patch("chat.localize_recipe", translate), patch("chat.illustrate", image):
+                        patch("chat.localize_titles", lambda names: (["Plato español"] * len(names), usage)), patch("chat.localize_recipe", translate), patch("chat.illustrate", image):
                     page = browser.new_page(viewport={"width": width, "height": 850})
                     page.set_default_timeout(8000)
                     page.goto(f"http://127.0.0.1:{server.server_port}/")
                     for message, expected in [
-                        ("Hola, busco una cena italiana que sea baja en carbohidratos.", "Candidatas según"),
-                        ("Me gusta la idea del Cacciatore, pero no tengo mucho tiempo. ¿Tienes algo más rápido?", "No puedo determinar"),
-                        ("Tengo menos de media hora", "No encontré tiempos"),
-                        ("Sin límite de tiempo", "Candidatas según"),
-                        ("Me quedo con la segunda", "Rollitos de carne"),
+                        ("Hola, busco una cena italiana que sea baja en carbohidratos.", "Te propongo"),
+                        ("Me gusta la idea del Cacciatore, pero no tengo mucho tiempo. ¿Tienes algo más rápido?", "Estas opciones"),
+                        ("Que no duren más de 30 minutos", "Estas opciones"),
+                        ("¿Cuál de las dos primeras tarda menos?", "la primera es más rápida"),
+                        ("Me quedo con la segunda", "Camarones al ajillo"),
                     ]:
                         page.locator("form input").fill(message)
-                        page.locator("form input").press("Enter")
+                        with page.expect_response("**/agent") as pending:
+                            page.locator("form input").press("Enter")
+                        payload = pending.value.json()
+                        if "recipe" in payload:
+                            assert payload["recipe"]["title"] == "Camarones al ajillo"
+                            assert "Traduciendo" not in page.locator("body").inner_text()
                         page.locator("form input:enabled").wait_for()
                         page.get_by_text(expected).last.wait_for()
                     page.get_by_text("Imagen generada por IA").wait_for()
-                    page.get_by_text("RecipeNLG · #1105854").wait_for()
+                    page.get_by_text("RecipeNLG · #699148").wait_for()
                     assert "Traza del turno" not in page.locator("body").inner_text()
                     page.locator("#inspect").click()
                     with page.expect_download() as event:
                         page.locator("#export").click()
                     records = json.loads(event.value.path().read_text())
                     assert len(records) == 5
-                    assert [c["decision"] for c in records[0]["actions"][0]["calls"]] == ["search", "retry", "accept"]
-                    assert records[0]["tokens"] == 30
-                    assert [a["kind"] for a in records[-1]["actions"]] == ["agent","translate","image"]
+                    assert [c["decision"] for c in records[0]["actions"][0]["calls"]] == ["search", "retry", "accept", "es"]
+                    assert records[0]["tokens"] == 40
+                    assert [a["kind"] for a in records[-1]["actions"]] == ["agent","image"]
                     print(width, "Agent retry, five turns, automatic final actions and trace passed")
                     page.close()
             browser.close()

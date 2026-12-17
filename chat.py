@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from dish import illustrate
-from intent import lookup, localize_recipe
+from intent import lookup, localize_recipe, localize_titles
 
 
 def eligible_dish(hit, query):
@@ -57,7 +57,7 @@ ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
             "2": 1, "tercera": 2, "third": 2, "3": 2}
 
 
-PRESET = re.compile(r"preset:(es|en):([01]):([01]):(0|30):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)")
+PRESET = re.compile(r"preset:(es|en):([01]):([01]):(0|30|31):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)")
 
 
 def respond(turns, find, spans=None):
@@ -124,6 +124,11 @@ def respond(turns, find, spans=None):
                     choice = "first" if first < second else "second"
                     reply = say(f"Según la fuente, la {winner} tarda menos. La primera indica {first} min y la segunda {second} min.",
                                 f"The {choice} is faster according to the sources. The first reports {first} min and the second {second} min.")
+                if any(item.get("estimated") for item in cards[:2]) and first and second:
+                    faster = "empatan" if first == second else ("la primera es más rápida" if first < second else "la segunda es más rápida")
+                    english = "a tie" if first == second else ("first is faster" if first < second else "second is faster")
+                    reply = say(f"Con los tiempos estimados, {faster}. Primera: {first} min. Segunda: {second} min.",
+                                f"Estimated comparison: {english}. First: {first} min. Second: {second} min.")
                 reply["cards"] = cards
             continue
         elif position:
@@ -155,8 +160,8 @@ def respond(turns, find, spans=None):
             reply = say("Candidatas según el texto original. Nutrición sin verificar.",
                         "Matches based on recipe text. Nutrition is unverified.", cards=cards)
         elif under:
-            reply = say("No encontré tiempos verificados menores de 30 minutos. ¿Retiramos ese límite?",
-                        "No verified totals under 30 minutes. Remove the time limit?", reset=True)
+            reply = say("No encontré opciones con ese límite de tiempo. ¿Lo quitamos?",
+                        "No matches within that time limit. Remove the limit?", reset=True)
         else:
             reply = say("No encontré coincidencias. Inicia otra conversación para cambiar los filtros.",
                         "No matches. Start a new chat to change filters.")
@@ -176,7 +181,7 @@ def application(port=8077, *, host="127.0.0.1", handler=None):
     with connect() as call, HTTPServer((host, port), handler or Handler) as http:
         def find(query, **filters):
             try:
-                result = call(query=query, **filters)
+                result = call(query=query, estimates=getattr(handler, "agent_enabled", False), **filters)
             except Exception as error:
                 raise RetrievalError from error
             if result.isError or not result.structuredContent:
@@ -185,6 +190,38 @@ def application(port=8077, *, host="127.0.0.1", handler=None):
 
         http.find = find
         yield http
+
+
+def present(reply):
+    """Keep original recipe text server-side until localization is complete."""
+    spanish = reply["language"] == "es"
+    calls = reply.setdefault("calls", [])
+    if "cards" in reply:
+        cards = reply["cards"]
+        titles = [c["title"] for c in cards]
+        if spanish:
+            titles, usage = localize_titles(titles)
+            calls.append(dict(role="titles", decision="es", **usage))
+        reply["cards"] = [dict(id=c["id"], title=t, total_minutes=c.get("total_minutes"),
+                               estimated=bool(c.get("estimated"))) for c, t in zip(cards, titles, strict=True)]
+        preset = PRESET.fullmatch(reply.get("preset", ""))
+        if reply.get("trace"):
+            if preset and preset[4] in ("30", "31"):
+                reply["text"] = ("Estas opciones encajan en tu tiempo. Los tiempos estimados incluyen la preparación."
+                                 if spanish else "These fit your time limit. Estimates include preparation.")
+            else:
+                reply["text"] = "Te propongo estas opciones." if spanish else "Here are some ideas."
+        if preset and preset[3] == "1":
+            reply["text"] += (" La clasificación por carbohidratos es orientativa." if spanish
+                              else "Carb classification is approximate.")
+    if spanish and "recipe" in reply:
+        source = reply["recipe"]
+        result = localize_recipe(source)
+        reply["recipe"] = dict(result["recipe"], total_minutes=source.get("total_minutes"),
+                               estimated=bool(source.get("estimated")))
+        reply["text"] = "Receta en español"
+        calls.append(dict(role="translation", decision="es",
+                          **{k: result[k] for k in ("model", "tokens", "usd", "ms")}))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -254,6 +291,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         except RetrievalError:
             return self.send_error(503, "Recipe search unavailable")
+        if self.agent_enabled and self.path in ("/chat", "/agent"):
+            try:
+                present(reply)
+            except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
+                return self.send_error(422)
         interaction = dict(turn=len(turns), spans=spans,
                            ms=round((time.perf_counter() - start) * 1000, 2))
         if self.path in ("/translate", "/image"):

@@ -99,15 +99,19 @@ def build(source, output, size=50000, population=2231142):
                             reported_minutes(json.loads(row[3]))))
                 db.execute("INSERT INTO terms(rowid,title,ingredients) VALUES (?,?,?)",
                            (i, row[1], food))
+            from timing import enrich
+            enrich(db)
             db.commit()
         tmp.replace(output)
 
 
-def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, seed=None):
+def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, seed=None, estimates=False):
     words = re.findall(r"[^\W_]+", query)
     if query.strip() and not words:
         return []
     sql = "SELECT r.* FROM recipes r"
+    if estimates:
+        sql = "SELECT r.*, t.minutes, t.estimated FROM recipes r JOIN timing t ON t.id=r.id"
     params = []
     if seed is not None:
         from semantic import neighbors
@@ -120,20 +124,40 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
         sql += " WHERE 1"
     if seed is not None:
         sql += " AND similarity_rank(r.id) IS NOT NULL"
-    sql += """ AND r.italian >= ? AND r.low_carb >= ?
+    if estimates:
+        sql += """ AND t.cuisine >= ? AND t.diet >= ?
+                   AND (? IS NULL OR t.minutes < ?) ORDER BY r.conflict, """
+        if under and seed is None:
+            sql += "t.priority, t.minutes, "
+        elif seed is None:
+            sql += "r.italian DESC, " if italian else ""
+            sql += "r.low_carb DESC, " if low_carb else ""
+    else:
+        sql += """ AND r.italian >= ? AND r.low_carb >= ?
                AND (? IS NULL OR r.total_minutes < ?) ORDER BY r.conflict, """
     if seed is not None:
         sql += "similarity_rank(r.id), "
     elif words:
         sql += "bm25(terms, 5, 1), "
-    cur = db.execute(sql + "r.id LIMIT ?", [*params, italian, low_carb, under, under, limit])
+    diversify = estimates and under is not None
+    cur = db.execute(sql + "r.id LIMIT ?", [*params, italian, low_carb, under, under, limit * 3 if diversify else limit])
     names = [d[0] for d in cur.description]
     result = []
+    seen_titles = set()
     for record in cur:
         item = dict(zip(names, record))
+        if diversify:
+            title = item["title"].strip().casefold()
+            if title in seen_titles:
+                continue
+            seen_titles.add(title)
         for field in ("ingredients", "directions", "ner"):
             item[field] = json.loads(item[field])
+        if estimates:
+            item["total_minutes"] = item.pop("minutes")
         result.append(item)
+        if len(result) == limit:
+            break
     return result
 
 
