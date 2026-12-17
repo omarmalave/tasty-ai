@@ -132,6 +132,7 @@ def respond(turns, find, spans=None):
                 selected = cards[index]["id"]
                 reply = say("Receta original en inglés", "Original recipe", recipe=cards[index])
             else:
+                selected = None
                 reply = say("No hay una opción disponible en esa posición.", "That option is unavailable.")
             continue
         elif not re.search(r"italian|carbohidrato|low[- ]carb|pollo|chicken|sopa|soup|cena|dinner", text):
