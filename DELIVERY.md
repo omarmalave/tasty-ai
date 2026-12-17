@@ -119,3 +119,7 @@ The local ledger has 22 reservations totaling $0.58. Twenty-one calls report $0.
 ## Agentic increment
 
 Treat 7ac729e as the prototype. The original BEON PDF requires non-deterministic specialist iteration. The hosted planner now delegates constrained searches to a model reviewer. Automatic final actions and a separate activity dialog run on the protected profile. A live local five-message Chromium rehearsal returned #1105854 with Spanish translation and an illustration. One initial run misread half an hour as a comparison. A regression check now protects that explicit limit. Reproduce the offline hosted flow with verify_agents.py. Keep the original film for comparison. Next expand evaluation of open-ended requests, localized titles and reviewer decisions, then record one new session with its own trace and graph.
+
+## Hosted ready dinners
+
+Verified Spanish suggestions, faster alternatives, inclusive 30-minute refinement, comparison and localized selection with an illustration in Chromium using OpenRouter. Rebuild both indexes when changing timing rules. Timing coverage is partial. Check known boundary cases with test_ready.py.

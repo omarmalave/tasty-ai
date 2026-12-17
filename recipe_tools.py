@@ -18,14 +18,15 @@ server = FastMCP("TastyAI", log_level="WARNING")
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
 def search_recipes(query: str = "", italian: bool = False, low_carb: bool = False,
-                   under: int | None = None, limit: int = 3, seed: int | None = None) -> dict[str, list[dict]]:
+                   under: int | None = None, limit: int = 3, seed: int | None = None,
+                   estimates: bool = False) -> dict[str, list[dict]]:
     """Find local RecipeNLG records by English terms, title cues and optional similar source ID."""
     if not 1 <= limit <= 24 or len(query) > 300:
         raise ValueError("Invalid search bounds")
     if (under is not None and not 1 <= under <= 1440) or (seed is not None and not 1 <= seed <= 2231142):
         raise ValueError("Invalid time or source ID")
     with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
-        rows = search(db, query, italian=italian, low_carb=low_carb, under=under, limit=limit, seed=seed)
+        rows = search(db, query, italian=italian, low_carb=low_carb, under=under, limit=limit, seed=seed, estimates=estimates)
     return {"recipes": rows}
 
 

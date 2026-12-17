@@ -22,6 +22,9 @@ article img{display:block;width:100%;max-height:440px;object-fit:contain;border-
 dialog{width:min(680px,86vw);max-height:80vh;background:#fbf8ef;color:inherit;border:0;border-radius:20px}
 dialog::backdrop{background:#122b2488}
 dialog details{padding:16px 0;border-bottom:1px solid #c5cbbd}
+html[data-agent="yes"] main > button.dish{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:8px 0;border-radius:15px;padding:14px 16px}
+.dish small{flex:none;font-size:13px}
+.dish:hover:not(:disabled) small{color:inherit}
 </style>
 <header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button><button id="export" disabled>Exportar trazas</button></header>
 <dialog id="diagnostics"><button id="close">Cerrar</button><div id="timeline"></div></dialog>
@@ -59,13 +62,13 @@ const memoryNote=document.querySelector('#memory-note');
 let currentPreset=null;
 function describe(value){
   if(typeof value!=='string' || value.length>300)return '';
-  const match=/^preset:(es|en):([01]):([01]):(0|30):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)$/.exec(value);
+  const match=/^preset:(es|en):([01]):([01]):(0|30|31):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)$/.exec(value);
   if(!match)return '';
   const [,lang,cuisine,diet,time,keywords]=match;
   const en=lang==='en';
   return [cuisine==='1' && (en?'Italian':'Italiana'),
           diet==='1' && (en?'Low carb':'Baja en carbohidratos'),
-          time==='30' && '< 30 min',keywords].filter(Boolean).join(' · ');
+          time==='31'?'≤ 30 min':time==='30' && '< 30 min',keywords].filter(Boolean).join(' · ');
 }
 function showMemory(){
   savedBox.replaceChildren();
@@ -165,7 +168,7 @@ function turnTrace(){
         action.spans=data.interaction.spans.map(({turn,replay,depth,found,accepted,ms})=>
           ({turn,replay,depth,found,accepted,ms}));
       }
-      if(kind==='agent'){
+      if(kind==='agent'||(kind==='chat' && data.calls)){
         action.calls=data.calls;
         if(data.degraded)record.unknownCharges++;
         for(const c of data.calls){record.tokens+=c.tokens;record.usd+=c.usd;}
@@ -188,6 +191,10 @@ function turnTrace(){
     }
   }
   return {request,render};
+}
+function timingLabel(item){
+  const label=item.estimated?localize('Tiempo estimado','Estimated time'):localize('Total según la fuente','Source total');
+  return label+' · '+item.total_minutes+' min';
 }
 function renderRecipe(parent,recipe,en){
   add('h2',recipe.title,parent);
@@ -249,7 +256,9 @@ function offerTranslation(box,original,history,id,run){
   if(agent){button.hidden=true;button.click();}
 }
 function choice(label,message=label){
-  add('button',label).onclick=()=>ask(message, false);
+  const button=add('button',label);
+  button.onclick=()=>ask(message, false);
+  return button;
 }
 choice('Cena italiana baja en carbohidratos');
 choice('Pollo'); choice('Sopa'); choice('Menos de media hora');
@@ -284,7 +293,7 @@ async function ask(message, translate=ingredientsFor(message), display=message){
   const run=turnTrace();
   const before=[...turns];
   const planning=agent && (translate!==false || (!turns.length && !message.startsWith('preset:')));
-  const waiting=planning?add('p',localize('Buscando opciones…','Looking for options…')):null;
+  const waiting=agent?add('p',localize('Buscando opciones…','Looking for options…')):null;
   waiting?.scrollIntoView();
   try{
     if(translate && !agent){
@@ -327,8 +336,12 @@ async function ask(message, translate=ingredientsFor(message), display=message){
     if(!(agent && r.recipe))add('p',r.text);
     if(r.cards){
       r.cards.forEach((c,i)=>{
-        choice((i+1)+'. '+c.title,String(i+1));
-        if(c.total_minutes)add('small',localize(' Total según la fuente · ',' Source total · ')+c.total_minutes+' min');
+        const button=choice((i+1)+'. '+c.title,String(i+1));
+        if(agent)button.className='dish';
+        if(c.total_minutes){
+          if(agent)add('small',(c.estimated?'≈ ':'')+c.total_minutes+' min',button);
+          else add('small',timingLabel(c));
+        }
       });
       add('hr','');
       if(r.trace && r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
@@ -346,7 +359,7 @@ async function ask(message, translate=ingredientsFor(message), display=message){
     if(r.recipe){
       const box=add('article','');
       add('small','RecipeNLG · #'+r.recipe.id,box);
-      if(r.recipe.total_minutes)add('p',localize('Total según la fuente · ','Source total · ')+r.recipe.total_minutes+' min',box);
+      if(r.recipe.total_minutes)add('p',timingLabel(r.recipe),box);
       if(r.similar){
         const more=add('button',en?'Similar recipes':'Recetas similares',box);
         more.onclick=()=>ask(more.textContent,false);
@@ -354,7 +367,7 @@ async function ask(message, translate=ingredientsFor(message), display=message){
 
       const original=add('section','',box);
       renderRecipe(original,r.recipe,en);
-      if(paid && !en)offerTranslation(box,original,[...turns],r.recipe.id,run);
+      if(paid && !agent && !en)offerTranslation(box,original,[...turns],r.recipe.id,run);
       if(paid)offerImage(box,[...turns],r.recipe,run);
       box.scrollIntoView();
     }
@@ -363,7 +376,7 @@ async function ask(message, translate=ingredientsFor(message), display=message){
   }catch{
     turns.splice(0,turns.length,...before);
     previous.forEach(b=>b.disabled=false);
-    add('p',localize('No se pudo consultar el índice. Intenta de nuevo.','Search failed. Please try again.'));
+    add('p',localize('No pude preparar la respuesta. Inténtalo de nuevo.','I couldn’t prepare the response. Please try again.'));
   }finally{
     waiting?.remove();
     input.disabled=false;

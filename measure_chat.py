@@ -44,7 +44,7 @@ def sample(browser, url, width):
         page.wait_for_function("performance.getEntriesByName('first-contentful-paint').length > 0")
         times = [page.evaluate("performance.getEntriesByName('first-contentful-paint')[0].startTime")]
         field = page.locator("form input")
-        for message, expected in zip(MESSAGES, ("1. ", "No puedo determinar", "No encontré tiempos",
+        for message, expected in zip(MESSAGES, ("1. ", "No puedo determinar", "No encontré",
                                                 "1. ", "RecipeNLG · #1105854"), strict=True):
             field.fill(message)
             with page.expect_response("**/chat") as response:

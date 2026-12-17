@@ -25,9 +25,8 @@ class AgentTests(unittest.TestCase):
 
     def test_reference(self):
         find = Mock(return_value=[dict(id=1, conflict=False,title="A"),dict(id=2,conflict=False,title="B")])
-        r = run(["preset:es:1:1:0:", "¿Tienes algo más rápido?"], find, Mock(return_value=["es","faster"]))
-        self.assertIn("No puedo determinar",r["text"])
-        self.assertIn("30",r["text"])
+        r = run(["preset:es:1:1:0:", "¿Tienes algo más rápido?"], find, Mock(side_effect=[["es","faster"],["accept"]]))
+        self.assertEqual(r["history"], ["preset:es:1:1:30:"])
         r = run(r["history"]+["Me quedo con la segunda"],find,Mock(return_value=["es","second"]))
         self.assertEqual(r["recipe"]["id"],2)
 

@@ -4,7 +4,7 @@ TastyAI is a bilingual recipe chat over 50,000 RecipeNLG records. Refine a searc
 
 ## Hosted agent workflow
 
-With the server key enabled, Render uses [agents.py](agents.py) for free-text interpretation and search review. The current message, normalized search constraints and limited recipe evidence go to OpenRouter. Selecting a dish automatically requests an illustration and, for Spanish sessions, a translation of the source. Use only with authorized data. Inspect **Actividad** or **Activity** for the decision sequence, MCP spans, tokens, cost and export. Source titles may remain English. The final translation falls back to the original if validation fails.
+With the server key enabled, Render uses [agents.py](agents.py) for free-text interpretation and search review. The current message, normalized search constraints and limited recipe evidence go to OpenRouter. Selecting a dish automatically requests an illustration and, for Spanish sessions, a translation of the source. Use only with authorized data. Inspect **Actividad** or **Activity** for the decision sequence, MCP spans, tokens, cost and export. Hosted Spanish suggestions and selected recipes are localized before the response. A failed check blocks display of the draft. Approximate total times include preparation and are labeled separately from source totals.
 
 Run `python3 -B verify_agents.py` to exercise this path with real MCP and synthetic provider responses. The default local chat and earlier video retain the prototype controls described below. The recorded video predates the hosted agent workflow.
 
@@ -50,7 +50,7 @@ With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to 
 
 ### Spanish recipe translation
 
-After selection, the Spanish interface offers a separate paid translation button. Use it only for recipes you have permission to send. It shares the selected title, ingredients and steps with OpenRouter on a zero-data-retention route. Original text stays accessible. The server checks the selected ID, line count and numeric expressions. Review units and meaning against the original. The checks cannot establish translation accuracy.
+In the offline prototype only, after selection the Spanish interface offers a separate paid translation button. Use it only for recipes you have permission to send. It shares the selected title, ingredients and steps with OpenRouter on a zero-data-retention route. Original text stays accessible. The server checks the selected ID, line count and numeric expressions. Review units and meaning against the original. The checks cannot establish translation accuracy.
 
 Run `python3 -B verify_translation.py` with the local index and a configured key for one paid Chromium smoke test. It substitutes a synthetic recipe before invoking the provider. The ordinary browser suite simulates rejection without sending any recipes.
 
