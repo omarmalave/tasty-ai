@@ -87,3 +87,13 @@ The hosted Spanish response waits for translated titles or the complete selected
 The hosted build supersedes the development sample. [catalog.py](catalog.py) streams all pinned rows into SQLite. A contentless FTS5 table indexes titles, ingredients and inferred categories. Compressed source fields are decoded for shortlisted rows. Timing evidence is separate and indexed. The vegetarian filter combines plant ingredients, animal-product exclusions and checks of shortlisted directions. Cuisine tags are title cues or regional dish names. These heuristics have incomplete coverage.
 
 The full semantic model fits 40,000 seeded documents. It projects 2,048 rows at a time to 128 normalized coordinates and stores signed bytes in source order. Similarity search scans blocks of 8,192 vectors, retains a score per document and ranks positive matches within active filters. Filtered alternatives combine latent similarity with title overlap to favor the same type of dish. Quantization can change near ties. The development NPZ format remains available for sample builds.
+
+### ADR: Explicit memory on a shared demo login
+
+The browser owns working memory (current search and replay actions). A LangGraph StateGraph in agents.py owns per-request discovery state. Retrieval returns candidates and review decides whether to retry. Only optional focus changes on a retry. The graph has no shared checkpointer. Reconstructing from bounded actions avoids storing visitor conversations under the same demo username.
+
+Semantic memory is one explicitly saved search profile. Episodic memory stores up to five positive feedback events, each with a title, timestamp, one-based source ID and canonical replay path. Recall validates that replay still selects that ID before localization, illustration or a related search. The server rejects a mismatch with HTTP 409. Similarity uses the selected recipe vector and the episode's original constraints. A new search never silently inherits a previous visitor's data.
+
+Procedural memory is static and versioned with code. PLAN and REVIEW in agents.py encode role instructions. The host enforces the retry budget, eligibility and numeric translation checks. The model cannot write rules. Activity labels working, semantic and episodic use without exporting saved values.
+
+The isolation boundary is browser profile and origin. A new device cannot retrieve saves. Authenticated per-user storage would be needed for cross-device sync. A larger web instance alone would not provide identities or durable storage.

@@ -17,7 +17,13 @@ CASES = {
 
 def probe(db):
     results = []
-    for prompt, expected in CASES.items():
+    full = db.execute("PRAGMA user_version").fetchone()[0] == 2
+    cases = {
+        "Sopa": {1778314, 212212, 1283439},
+        "Italian soup": {1283439, 1063807, 660038},
+        "Sopa italiana de pollo": {22916, 859779, 350004},
+    } if full else CASES
+    for prompt, expected in cases.items():
         answer = respond([prompt], lambda q, **kw: search(db, q, **kw))
         ids = [row["id"] for row in answer.get("cards", [])]
         results.append(dict(prompt=prompt, ids=ids, hits=len(expected.intersection(ids)),
