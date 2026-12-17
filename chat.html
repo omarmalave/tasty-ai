@@ -51,6 +51,13 @@ async function ask(message){
       if(r.cards.length>=2)choice('¿Cuál de las dos primeras tarda menos?');
       choice('Menos de media hora');
     }
+    if(r.trace){
+      const detail=add('details','');
+      add('summary','Búsqueda local · '+r.trace.length+' consultas',detail);
+      for(const a of r.trace){
+        add('p',`Límite ${a.depth} · ${a.found} resultados · ${a.accepted} aptos · ${a.ms} ms`,detail);
+      }
+    }
     if(r.reset)choice('Sin límite de tiempo');
     if(r.recipe){
       const box=add('article','');

@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+import time
 import unicodedata
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -10,18 +11,38 @@ from pathlib import Path
 from recipes import INDEX, search
 
 
+def review_candidates(find, query, **filters):
+    trace = []
+    for depth in (3, 24):
+        start = time.perf_counter()
+        hits = find(query, limit=depth, **filters)
+        eligible = [hit for hit in hits if not hit["conflict"] and
+                    ("soup" not in query or re.search(r"\bsoup\b", hit["title"], re.I))]
+        trace.append(dict(depth=depth, found=len(hits), accepted=len(eligible),
+                          ms=round((time.perf_counter() - start) * 1000, 2)))
+        if len(eligible) >= 3 or len(hits) < depth:
+            break
+    return eligible[:3], trace
+
+
 def respond(turns, find):
     italian = low = False
-    query = ""
+    terms = set()
     under = None
     cards = []
     reply = {}
     for raw in turns:
         text = unicodedata.normalize("NFD", raw.lower()).encode("ascii", "ignore").decode()
         position = re.search(r"\b(primera|segunda|tercera|[123])\b", text)
-        if "sin limite de tiempo" in text:
+        reset = text.strip(" .!?") == "sin limite de tiempo"
+        timed = "media hora" in text or bool(re.search(r"\b30\s*min", text))
+        if not reset and re.search(r"\b(?!30\s*min)\d+\s*(min|hora)|\bsin\b|alerg", text):
+            reply = dict(text="No puedo verificar esa restricción en esta versión.")
+            cards = []
+            continue
+        if reset:
             under = None
-        elif "media hora" in text or "30 min" in text:
+        elif timed:
             under = 30
         elif position and "tarda" not in text:
             index = ("primera", "segunda", "tercera").index(position[0]) if not position[0].isdigit() else int(position[0])-1
@@ -34,21 +55,17 @@ def respond(turns, find):
             reply = dict(text="Las dos primeras no tienen tiempo total verificado. No puedo determinar cuál es más rápida."
                          if len(cards) >= 2 else "Necesito dos opciones para comparar.")
             continue
-        elif re.search(r"\d+\s*(min|hora)|\bsin\b|alerg", text):
-            reply = dict(text="No puedo verificar esa restricción en esta versión.")
-            continue
-        elif any(x in text for x in ("italian", "carbohidrato", "low carb", "pollo", "sopa", "cena")):
-            italian |= "italian" in text
-            low |= "carbohidrato" in text or "low carb" in text
-            if "pollo" in text:
-                query = "chicken"
-            elif "sopa" in text:
-                query = "soup"
-        else:
+        elif not any(x in text for x in ("italian", "carbohidrato", "low carb", "pollo", "sopa", "cena")):
             reply = dict(text="Prueba con cena italiana, pollo o sopa.")
             continue
-        cards = [r for r in find(query, italian=italian, low_carb=low, under=under)
-                 if not r["conflict"]]
+        italian |= "italian" in text
+        low |= "carbohidrato" in text or "low carb" in text
+        if "pollo" in text:
+            terms.add("chicken")
+        if "sopa" in text:
+            terms.add("soup")
+        cards, trace = review_candidates(find, " ".join(sorted(terms)), italian=italian,
+                                         low_carb=low, under=under)
         if cards:
             reply = dict(text="Candidatas según el texto original. Nutrición sin verificar.", cards=cards)
         elif under:
@@ -56,6 +73,7 @@ def respond(turns, find):
                          reset=True)
         else:
             reply = dict(text="No encontré coincidencias. Inicia otra conversación para cambiar los filtros.")
+        reply["trace"] = trace
     return reply
 
 

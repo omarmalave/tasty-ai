@@ -33,3 +33,7 @@ Use deployment secrets for OPENROUTER_API_KEY. Request hosting access only if ne
 ## Local chat checkpoint
 
 Chromium at widths 390 and 1280 selected source 1105854 after comparison, empty time refinement and explicit time reset. Next replace the narrow Spanish parser with structured intent handling and source-grounded translation. Add specialist evaluation, time evidence, semantic retrieval and traces. This loopback prototype must stay private.
+
+## Candidate review checkpoint
+
+The deterministic specialist keeps combined filters across time reset and expands from 3 to 24 hits when needed. Chromium verified three soup titles and both search attempts at 390 and 1280 pixels. The trace covers retrieval only. Next add structured multilingual intents, specialist evaluation beyond title rules and full interaction traces. Keep paid calls disabled until a secure key and budget guard exist.
