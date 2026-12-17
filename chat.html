@@ -17,9 +17,11 @@ small{color:#596655}li{margin-bottom:8px}
 </style>
 <header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button></header>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
+<label id="remote"><input type="checkbox" id="ai"> Traducir solo ingredientes con OpenRouter</label>
 <form><input required maxlength="300" aria-label="Mensaje" placeholder="Escribe tu mensaje"><button>Enviar</button></form>
 <script>
 const main=document.querySelector('main'), form=document.querySelector('form'), input=form.querySelector('input');
+const ai=document.querySelector('#ai'), remote=document.querySelector('#remote');
 const turns=[];
 function add(tag,text,parent=main){
   const node=document.createElement(tag);
@@ -28,19 +30,34 @@ function add(tag,text,parent=main){
   return node;
 }
 function choice(label,message=label){
-  add('button',label).onclick=()=>ask(message);
+  add('button',label).onclick=()=>ask(message, false);
 }
 choice('Cena italiana baja en carbohidratos');
 choice('Pollo'); choice('Sopa');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
-async function ask(message){
+async function ask(message, translate=ai.checked){
   if(!message || input.disabled)return;
   if(turns.length>=20){add('p','Inicia otra charla para continuar.');return}
   input.disabled=true;
   main.querySelectorAll('button').forEach(b=>b.disabled=true);
-  turns.push(message);
+  remote.hidden=true;
   add('p',message).className='user';
   try{
+    if(translate && !turns.length){
+      try{
+        const provider=await fetch('/ingredients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)});
+        if(!provider.ok)throw Error();
+        const trace=await provider.json();
+        const terms=trace.terms.join(' ');
+        add('small',`Búsqueda: ${terms} · ${trace.model} · ${trace.tokens} tokens · $${trace.usd.toFixed(7)} · ${trace.ms} ms`);
+        message='ingredients: '+terms;
+      }catch{
+        remote.hidden=false;
+        add('p','No pude traducir. Usa solo ingredientes o desactiva OpenRouter para buscar localmente.');
+        return;
+      }
+    }
+    turns.push(message);
     const response=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(turns)});
     if(!response.ok)throw Error();
     const r=await response.json();
@@ -74,6 +91,7 @@ async function ask(message){
     if(!r.recipe)window.scrollTo(0,document.body.scrollHeight);
   }catch{
     turns.pop();
+    remote.hidden=turns.length>0;
     add('p','No se pudo consultar el índice. Intenta de nuevo.');
   }finally{input.disabled=false;input.focus({preventScroll:true})}
 }

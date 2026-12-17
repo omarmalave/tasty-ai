@@ -37,3 +37,7 @@ Chromium at widths 390 and 1280 selected source 1105854 after comparison, empty 
 ## Candidate review checkpoint
 
 The deterministic specialist keeps combined filters across time reset and expands from 3 to 24 hits when needed. Chromium verified three soup titles and both search attempts at 390 and 1280 pixels. The trace covers retrieval only. Next add structured multilingual intents, specialist evaluation beyond title rules and full interaction traces. Keep paid calls disabled until a secure key and budget guard exist.
+
+## Live provider checkpoint
+
+Two Qwen ingredient requests used 148 tokens and $0.0000204 total according to OpenRouter. The Chromium run issued one request for a Spanish salmon and broccoli query, then opened 1684957 locally. The checkbox is opt-in on the first typed message only. Next extend intent handling and language persistence. Keep outputs/ai-budget.db intact, share the budget across future paid operations and keep deployment disabled until access and budget controls are ready.

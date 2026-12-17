@@ -8,6 +8,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from intent import lookup
 from recipes import INDEX, search
 
 
@@ -33,6 +34,7 @@ def respond(turns, find):
     reply = {}
     for raw in turns:
         text = unicodedata.normalize("NFD", raw.lower()).encode("ascii", "ignore").decode()
+        ingredients = re.fullmatch(r"ingredients: ([a-z]{2,30}(?: [a-z]{2,30}){0,5})", text)
         position = re.search(r"\b(primera|segunda|tercera|[123])\b", text)
         reset = text.strip(" .!?") == "sin limite de tiempo"
         timed = "media hora" in text or bool(re.search(r"\b30\s*min", text))
@@ -40,7 +42,9 @@ def respond(turns, find):
             reply = dict(text="No puedo verificar esa restricción en esta versión.")
             cards = []
             continue
-        if reset:
+        if ingredients:
+            terms.update(ingredients[1].split())
+        elif reset:
             under = None
         elif timed:
             under = 30
@@ -92,13 +96,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send(Path(__file__).with_name("chat.html").read_bytes(), "text/html")
 
     def do_POST(self):
-        if self.path != "/chat" or self.headers.get_content_type() != "application/json":
+        if self.path not in ("/chat", "/ingredients") or self.headers.get_content_type() != "application/json":
             return self.send_error(400)
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 24000:
                 raise ValueError
             turns = json.loads(self.rfile.read(n))
+            if self.path == "/ingredients":
+                if self.headers.get("Host") != self.server.server_address[0] + ":" + str(self.server.server_port):
+                    return self.send_error(403)
+                try:
+                    result = lookup(turns)
+                except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
+                    return self.send_error(422)
+                return self.send(json.dumps(result).encode(), "application/json")
             if not isinstance(turns, list) or not 1 <= len(turns) <= 20 or not all(
                     isinstance(t, str) and 0 < len(t) <= 300 for t in turns):
                 raise ValueError
