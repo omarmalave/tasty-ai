@@ -17,6 +17,42 @@ INDEX = Path("outputs/recipes.db")
 LOW = re.compile(r"\blow[- ]carbs?\b", re.I)
 
 
+DURATION = r"(?:(\d{1,2}) hours? )?(\d{1,3}) min(?:utes?)?\.?"
+
+
+def reported_minutes(steps):
+    """Accept only reviewed metadata layouts, never component durations."""
+    if not steps:
+        return None
+    lines = [s.strip().lower() for s in steps]
+    text = " ".join(lines)
+    if text.count("total") != 1 or re.search(r"overnight|exclud|not include", text):
+        return None
+    active = 0
+    if len(lines) >= 2 and re.fullmatch(r"hands on: \d+ minutes", lines[0]):
+        active = int(lines[0].split()[2])
+        label = lines[1]
+    elif match := re.fullmatch(r"work time: (\d+) minutes(total time: .+)", lines[0]):
+        active = int(match[1])
+        label = match[2]
+    elif len(lines) >= 3 and lines[-3] == "preparation:" and (
+            match := re.fullmatch(r"(\d+) minutes\. total time:", lines[-2])):
+        active = int(match[1])
+        label = "total time: " + lines[-1]
+    elif lines[-1].startswith("total time"):
+        label = lines[-1]
+    else:
+        return None
+    match = re.fullmatch(r"total(?: time)?:? " + DURATION, label)
+    if not match:
+        return None
+    hours, minutes = int(match[1] or 0), int(match[2])
+    total = hours * 60 + minutes
+    if (hours and minutes >= 60) or not 0 < total <= 1440 or active > total:
+        return None
+    return total
+
+
 def build(source, output, size=50000, population=2231142):
     if source.resolve() == output.resolve():
         raise ValueError("Separate input and output required")
@@ -58,8 +94,9 @@ def build(source, output, size=50000, population=2231142):
             for i, row in sorted(selected.items()):
                 food = " ".join(json.loads(row[2]))
                 flags = evidence(row[1], food, "")
-                db.execute("INSERT INTO recipes VALUES (?,?,?,?,?,?,?,?,?,?,NULL)",
-                           (i, *row[1:], "italian" in flags, "low_carb" in flags, "conflict" in flags))
+                db.execute("INSERT INTO recipes VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                           (i, *row[1:], "italian" in flags, "low_carb" in flags, "conflict" in flags,
+                            reported_minutes(json.loads(row[3]))))
                 db.execute("INSERT INTO terms(rowid,title,ingredients) VALUES (?,?,?)",
                            (i, row[1], food))
             db.commit()

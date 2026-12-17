@@ -11,3 +11,5 @@ Run the parent harness using verify_chat.py. Remove the limit and expand the tra
 
 ## Gotchas
 Original timing is unknown.
+
+In a fresh session choose Menos de media hora, compare the first two and select the second. Expect #1892466 with a reported total of 10 minutes.

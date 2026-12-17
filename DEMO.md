@@ -55,3 +55,7 @@ A single Chromium rehearsal at 1280 × 850 on the local MCP application produced
 Turn five included 70 ms for selection and 5,355 ms for the image request. The server measured 5,077 ms for the provider call within that request. The image showed rolled beef and cheese. Appearance cannot validate nutritional suitability.
 
 The three soup probes matched nine reviewed slots, with two, one and two specialist attempts respectively. This is a development set. Isolated Qwen judgments returned 111 for the honest response and 110 for the invented winner. The digits indicate Spanish, comparison and acknowledgment of uncertainty. Together the two calls cost $0.0000418. Joint grading had accepted a fabricated winner after a position swap, so the current protocol uses separate calls. These controls cannot establish general judge reliability.
+
+## Optional timing comparison
+
+Start a fresh chat without saved filters. Select **Menos de media hora** and ask **¿Cuál de las dos primeras tarda menos?** Mock Stroganoff reports 20 minutes and Kettle Corn reports 10. Select the second result and check the total on RecipeNLG #1892466. Only eight recipes in the pinned sample have supported totals.

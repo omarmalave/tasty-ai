@@ -81,3 +81,7 @@ Render Blueprint validated against https://render.com/schema/render.yaml.json. A
 ## BEON rehearsal checkpoint
 
 See ARCHITECTURE.md and DEMO.md. Both offline and live-image five-turn Chromium runs selected 1105854 and matched SQLite lists. The judge controls returned 111 and 110. The ledger reports $0.0513492 over 22 attempts with $0.58 reserved. Keep the trace and rendered image private. The original rubric, a final recording, positive verified timing comparisons and release approval remain open. Next prioritize a small reviewed timing evidence set with explicit scope, conflicting clues and positive comparisons. Never infer totals by adding steps.
+
+## Timing checkpoint
+
+Reviewed all eight extracted totals and rebuilt the local index and vectors. Chromium at 390 and 1280 px compared 20 and 10 minutes and selected #1892466. The offline rehearsal still selected #1105854 with unknown timing. No new spend. Next prepare a private demo recording covering both outcomes. Keep deployment on hold pending permission and rights review.

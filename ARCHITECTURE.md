@@ -36,7 +36,7 @@ flowchart TD
 
 ## Data and retrieval decisions
 
-The [profile](PROFILING.md) reconciled 2,231,142 rows. Only 368 matched the explicit-total heuristic. A manual review found component totals, so the application leaves all total_minutes values unknown. A duration constraint currently yields no matches. Adding step durations could double-count parallel preparation or omit resting time. A labeled timing set and validated extraction rules are prerequisites for positive time comparisons.
+The [profile](PROFILING.md) found 368 candidate totals across 2,231,142 rows, including component times. The index accepts only specific metadata layouts with a single explicit total. Manual review covered all eight matches in the pinned 50,000 rows. Three report less than 30 minutes. These are source claims. The app never sums steps because parallel work and resting time can distort the result. Unknowns fail duration filters and prevent a comparison winner.
 
 [recipes.py](recipes.py) retains all 1,882 low-carb title cues and fills to 50,000 with seeded sampling. One-based CSV ordinals identify records within this revision. The loader parses lists, removes exact repeats in sample selection and retains unmodified source fields. Title cues and coarse conflict flags are qualitative evidence. They cannot establish nutrition, allergy safety or cuisine authenticity. The resulting corpus intentionally overrepresents rare queries.
 

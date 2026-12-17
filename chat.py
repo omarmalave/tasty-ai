@@ -104,11 +104,26 @@ def respond(turns, find, spans=None):
         elif timed:
             under = 30
         elif re.search(r"tarda|compar|faster|quickest|fastest|quicker|less time", text):
-            if len(cards) >= 2:
-                reply = say("Las dos primeras no tienen tiempo total verificado. No puedo determinar cuál es más rápida.",
-                            "Neither of the first two has a verified total time. I cannot tell which is faster.")
-            else:
+            if len(cards) < 2:
                 reply = say("Necesito dos opciones para comparar.", "I need two options to compare.")
+            else:
+                first, second = (item.get("total_minutes") for item in cards[:2])
+                if first is None and second is None:
+                    reply = say("Las dos primeras no tienen tiempo total verificado. No puedo determinar cuál es más rápida.",
+                                "Neither of the first two has a verified total time. I cannot tell which is faster.")
+                elif first is None or second is None:
+                    known = 1 if first is not None else 2
+                    minutes = first if first is not None else second
+                    reply = say(f"La opción {known} indica {minutes} min. Falta el otro total para comparar.",
+                                f"Option {known} reports {minutes} min. I need both totals to compare.")
+                elif first == second:
+                    reply = say(f"Según la fuente, empatan con {first} min.",
+                                f"Both sources report {first} min. It is a tie.")
+                else:
+                    winner = "primera" if first < second else "segunda"
+                    choice = "first" if first < second else "second"
+                    reply = say(f"Según la fuente, la {winner} tarda menos. La primera indica {first} min y la segunda {second} min.",
+                                f"The {choice} is faster according to the sources. The first reports {first} min and the second {second} min.")
             continue
         elif position:
             index = ORDINALS[position[0]]

@@ -228,7 +228,7 @@ function choice(label,message=label){
   add('button',label).onclick=()=>ask(message, false);
 }
 choice('Cena italiana baja en carbohidratos');
-choice('Pollo'); choice('Sopa');
+choice('Pollo'); choice('Sopa'); choice('Menos de media hora');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
 async function ask(message, translate=paid && ai.checked, display=message){
   if(!message || input.disabled)return;
@@ -279,7 +279,10 @@ async function ask(message, translate=paid && ai.checked, display=message){
     saveButton.textContent=localize('Guardar en este navegador','Save in this browser')+' · '+description;
     add('p',r.text);
     if(r.cards){
-      r.cards.forEach((c,i)=>choice((i+1)+'. '+c.title,String(i+1)));
+      r.cards.forEach((c,i)=>{
+        choice((i+1)+'. '+c.title,String(i+1));
+        if(c.total_minutes)add('small',localize(' Total según la fuente · ',' Source total · ')+c.total_minutes+' min');
+      });
       add('hr','');
       if(r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
       choice(en?'Under 30 minutes':'Menos de media hora');
@@ -295,6 +298,7 @@ async function ask(message, translate=paid && ai.checked, display=message){
     if(r.recipe){
       const box=add('article','');
       add('small','RecipeNLG · #'+r.recipe.id,box);
+      if(r.recipe.total_minutes)add('p',localize('Total según la fuente · ','Source total · ')+r.recipe.total_minutes+' min',box);
       if(r.similar){
         const more=add('button',en?'Similar recipes':'Recetas similares',box);
         more.onclick=()=>ask(more.textContent,false);
