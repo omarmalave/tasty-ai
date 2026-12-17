@@ -1,22 +1,15 @@
 # TastyAI
 
-See the [architecture](ARCHITECTURE.md) and [seven-minute demo guide](DEMO.md) for the verified local flow.
+TastyAI is a bilingual recipe chat over 50,000 RecipeNLG records. Refine a search across turns, compare reported total times, select a recipe and explore similar dishes. The low-carb filter uses title cues. The app cannot verify nutritional suitability or compare nutrient amounts.
 
-A conversational web app for discovering recipes from RecipeNLG. Users can refine recommendations across turns and compare earlier options by preparation time or qualitative nutrition. Unknown values should remain explicit.
+## Private BEON review
 
-## Project constraints
+- Read the [architecture](ARCHITECTURE.md) for orchestration, MCP, retrieval and spending controls.
+- Follow the [five-turn demo](DEMO.md#five-messages) and inspect [recorded metrics and evaluation results](DEMO.md#evidence-from-december-17-2026).
+- The [5:30 review film](DEMO.md#full-private-review) is stored privately outside Git. The guide explains how to assemble it from local evidence.
+- Inspect the [OpenSpec history](openspec/changes), [profiling results](PROFILING.md) and [delivery checklist](DELIVERY.md).
 
-An orchestrator owns conversational state and delegates to specialists. At least one specialist must independently evaluate its results and iterate. Document where MCP adds value. Trace interactions and track latency, tokens and cost against the OpenRouter budget. Use repeatable regression evaluations.
-
-## Planned changes
-
-1. **explore-recipenlg** — profile the full dataset offline before choosing quality thresholds or an index size.
-2. **prepare-recipe-corpus** — preserve raw records, clean deterministically and enrich selected records in batches. Evaluate local embeddings on a subset.
-3. **retrieve-recipes** — benchmark search and filtering against representative queries.
-4. **recommend-recipes** — connect retrieval, conversational memory and agents with traces and regression cases.
-5. **chat-ui** — verify follow-up questions and comparisons in a browser.
-
-Profiling is complete. See [offline profiling](PROFILING.md) for reproduction steps and source terms. The AI budget is $25. Keep the final architecture document separate from the change history.
+The local chat works without an API key. Optional OpenRouter features share a $25 project budget. Keep the source dataset, generated media, credentials and traces private.
 
 ## Development
 

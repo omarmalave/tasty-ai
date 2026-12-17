@@ -1,6 +1,6 @@
 # TastyAI demo rehearsal
 
-Target a private seven-minute recording. Use a clean browser profile, close unrelated tabs and hide terminals containing credentials. Confirm source display rights before distribution. This guide and the rehearsal script do not constitute a recorded submission.
+The completed [private review](#full-private-review) runs 5 minutes 30 seconds. The seven-minute sequence below is an optional presenter script. Use a clean browser profile, close unrelated tabs and hide terminals containing credentials. Confirm source display rights before distribution. This guide and the rehearsal script do not constitute a recorded submission.
 
 ## Before recording
 
