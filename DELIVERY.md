@@ -73,3 +73,7 @@ Integrated opt-in images with selection verification and per-turn charges. Akash
 ## Preference memory checkpoint
 
 An explicit local preset carries normalized preferences between sessions. Chromium checked both widths, blocked storage, corrupt data, deletion, cross-profile isolation and replay without provider calls. No deployment or model spending. Next address private deployment packaging, access controls and durable shared budget storage before any release.
+
+## Protected preview checkpoint
+
+Render Blueprint validated against https://render.com/schema/render.yaml.json. A fresh Python 3.12 environment rebuilt 50,000 records and vectors from the existing verified CSV in scratch storage. Local TLS Chromium passed authentication, selection and similarity at both widths. No Render service provisioned. A free web service exposes a public login endpoint and disables paid features. Obtain approval for exposure and confirm usage rights before provisioning. Next prepare the separate BEON architecture document and reproducible demo evidence. Keep the full AI demo local until shared spending controls are available.

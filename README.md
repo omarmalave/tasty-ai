@@ -87,3 +87,13 @@ Run `python3 -B verify_image.py --live` for a paid Chromium check using syntheti
 After a search, choose **Save in this browser** to replace one local preset. Start a new chat and choose **Use preferences** to run a fresh local search. **Forget** removes the saved preset without changing the active conversation.
 
 The key `tastyai.preferences.v1` contains the session language, Italian and low-carb flags, time limit and up to six normalized keywords. Larger searches cannot be saved. Messages, recipes, traces, selection numbers and consent for paid actions are excluded. Anyone sharing this browser profile and origin can see the preset. Reload clears the current chat. Blocking storage disables saving while search continues.
+
+### Protected preview profile
+
+The [Render Blueprint](render.yaml) is an unprovisioned template. A [web service](https://render.com/docs/web-services) has a public hostname even with authentication. Obtain approval for that exposure and confirm display rights before provisioning. A [private service](https://render.com/docs/private-services) is reachable only over Render's private network.
+
+The template requests a free Python web service with automatic code deploys off. It generates PREVIEW_PASSWORD. The review username is demo. Use only behind Render TLS and keep credentials in the dashboard. The server accepts the assigned RENDER_EXTERNAL_HOSTNAME and same-origin chat submissions. Close the private browsing session to clear cached HTTP credentials. The anonymous /health response contains no application data.
+
+The build downloads the pinned 2.29 GB CSV to temporary storage, verifies SHA-256 and constructs local SQLite and semantic indexes. Check build resources and free usage allowances before applying. The derived artifacts contain recipe data. Do not publish them. No Render API key or OpenRouter secret belongs in this profile. Provider routes are denied because [free storage](https://render.com/docs/free) cannot preserve the spending ledger across restarts.
+
+Run `python3 -B -m unittest test_preview` and `python3 -B verify_preview.py` after indexing. The second command needs OpenSSL, Playwright and Chromium. It maps a test hostname to a loopback TLS server with an ephemeral certificate and password. This verifies application behavior only. Render build limits, proxy behavior and external access remain untested.

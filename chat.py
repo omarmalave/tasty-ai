@@ -154,9 +154,9 @@ class RetrievalError(Exception):
 
 
 @contextmanager
-def application(port=8077):
+def application(port=8077, *, host="127.0.0.1", handler=None):
     from recipe_tools import connect
-    with connect() as call, HTTPServer(("127.0.0.1", port), Handler) as http:
+    with connect() as call, HTTPServer((host, port), handler or Handler) as http:
         def find(query, **filters):
             try:
                 result = call(query=query, **filters)
@@ -171,6 +171,11 @@ def application(port=8077):
 
 
 class Handler(BaseHTTPRequestHandler):
+    paid_enabled = True
+
+    def valid_host(self):
+        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
     def send(self, content, mime):
         self.send_response(200)
         self.send_header("Content-Type", mime + "; charset=utf-8")
@@ -182,7 +187,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/":
             return self.send_error(404)
-        self.send(Path(__file__).with_name("chat.html").read_bytes(), "text/html")
+        page = Path(__file__).with_name("chat.html").read_bytes()
+        if not self.paid_enabled:
+            page = page.replace(b'data-paid="yes"', b'data-paid="no"')
+        self.send(page, "text/html")
 
     def do_POST(self):
         if self.path not in ("/chat", "/ingredients", "/translate", "/image") or self.headers.get_content_type() != "application/json":
@@ -192,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 24000:
                 raise ValueError
             turns = json.loads(self.rfile.read(n))
-            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+            if not self.valid_host():
                 return self.send_error(403)
             if self.path in ("/translate", "/image"):
                 if not isinstance(turns, dict) or type(turns.get("id")) is not int:
