@@ -1,5 +1,7 @@
 # TastyAI
 
+See the [architecture](ARCHITECTURE.md) and [seven-minute demo guide](DEMO.md) for the verified local flow.
+
 A conversational web app for discovering recipes from RecipeNLG. Users can refine recommendations across turns and compare earlier options by preparation time or qualitative nutrition. Unknown values should remain explicit.
 
 ## Project constraints

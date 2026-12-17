@@ -15,11 +15,11 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 - [ ] Run real Italian and low-carb queries. Inspect returned IDs against the CSV. Compare retrieval with a lexical baseline. Reject fabricated matches or lower recall on the frozen evaluation set.
 
 ### C. Conversation and tools
-- [ ] In orchestration, MCP and tracing modules, implement session memory, bounded specialist retries and OpenRouter accounting. Test isolation, references, language and cost limits.
-- [ ] Trace a live comparison and a refinement. Reject silent relaxation of constraints, unbounded loops or spending beyond the remaining budget.
+- [x] In orchestration, MCP and tracing modules, implement session memory, bounded specialist retries and OpenRouter accounting. Test isolation, references, language and cost limits.
+- [x] Trace a live comparison and a refinement. Reject silent relaxation of constraints, unbounded loops or spending beyond the remaining budget.
 
 ### D. Browser experience
-- [ ] In the web client, test recommendation cards, comparisons, selection and unknown values. Drive the Spanish flow in a browser against B, then repeat with C in E.
+- [x] In the web client, test recommendation cards, comparisons, selection and unknown values. Drive the Spanish flow in a browser against B, then repeat with C in E.
 - [ ] Record first render and interaction timings on the same device before and after changes. Investigate repeatable regressions over 20% before merging.
 
 ### E. Integrated verification and submission
@@ -77,3 +77,7 @@ An explicit local preset carries normalized preferences between sessions. Chromi
 ## Protected preview checkpoint
 
 Render Blueprint validated against https://render.com/schema/render.yaml.json. A fresh Python 3.12 environment rebuilt 50,000 records and vectors from the existing verified CSV in scratch storage. Local TLS Chromium passed authentication, selection and similarity at both widths. No Render service provisioned. A free web service exposes a public login endpoint and disables paid features. Obtain approval for exposure and confirm usage rights before provisioning. Next prepare the separate BEON architecture document and reproducible demo evidence. Keep the full AI demo local until shared spending controls are available.
+
+## BEON rehearsal checkpoint
+
+See ARCHITECTURE.md and DEMO.md. Both offline and live-image five-turn Chromium runs selected 1105854 and matched SQLite lists. The judge controls returned 111 and 110. The ledger reports $0.0513492 over 22 attempts with $0.58 reserved. Keep the trace and rendered image private. The original rubric, a final recording, positive verified timing comparisons and release approval remain open. Next prioritize a small reviewed timing evidence set with explicit scope, conflicting clues and positive comparisons. Never infer totals by adding steps.
