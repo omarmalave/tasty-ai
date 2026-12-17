@@ -130,6 +130,10 @@ async function ask(message, translate=ai.checked){
     if(r.recipe){
       const box=add('article','');
       add('small','RecipeNLG · #'+r.recipe.id,box);
+      if(r.similar){
+        const more=add('button',en?'Similar recipes':'Recetas similares',box);
+        more.onclick=()=>ask(more.textContent,false);
+      }
       const original=add('section','',box);
       renderRecipe(original,r.recipe,en);
       if(!en)offerTranslation(box,original,[...turns],r.recipe.id);

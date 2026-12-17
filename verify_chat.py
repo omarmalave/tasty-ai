@@ -2,6 +2,21 @@
 import os
 from playwright.sync_api import sync_playwright
 
+def check_neighbors(page, label):
+    if os.getenv("CHECK_VECTORS") != "1":
+        return
+    page.get_by_text(label, exact=True).click()
+    first = page.locator("main > button:enabled").first
+    first.wait_for()
+    title = first.inner_text().split(". ", 1)[1]
+    assert "Italian" in title and "Low Carb" in title
+    first.click()
+    page.locator("article").nth(1).wait_for()
+    assert page.locator("article h2").last.inner_text() == title
+    assert not page.locator("article small").last.inner_text().endswith("#1105854")
+    print(label, title)
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/chromium")
     for width in (390, 1280):
@@ -23,7 +38,7 @@ with sync_playwright() as p:
         page.get_by_text("Conservamos la receta").wait_for()
         assert page.locator("article section").is_visible()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
-        print(width, page.locator("article h2").inner_text())
+        check_neighbors(page, "Recetas similares")
         page.reload()
         page.locator("form input").fill("Sopa italiana de pollo en menos de 30 minutos")
         page.locator("form input").press("Enter")
@@ -42,6 +57,7 @@ with sync_playwright() as p:
         page.locator("form input").press("Enter")
         page.get_by_role("heading", name="Directions").wait_for()
         assert page.locator("article small").inner_text().endswith("#1105854")
+        check_neighbors(page, "Similar recipes")
         if width == 1280 and os.getenv("LIVE_INTENT") == "1":
             page.reload()
             page.set_default_timeout(25000)
