@@ -56,21 +56,24 @@ def complete(message, instruction, field, max_tokens):
     return json.loads(content)[field], data["usage"]["total_tokens"], data["usage"]["cost"]
 
 
-def metered(message, path, send, cap=2500):
+def metered(message, path, send, cap=2500, *, cents=1, model=MODEL):
     path.parent.mkdir(exist_ok=True)
     with closing(sqlite3.connect(path)) as db:
         db.execute("CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY, tokens INTEGER, usd REAL)")
         with db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT count(*) FROM calls").fetchone()[0] >= cap:
+            if "cents" not in {r[1] for r in db.execute("PRAGMA table_info(calls)")}:
+                db.execute("ALTER TABLE calls ADD COLUMN cents INTEGER NOT NULL DEFAULT 1")
+            reserved = db.execute("SELECT coalesce(sum(cents),0) FROM calls").fetchone()[0]
+            if cents < 1 or reserved + cents > cap:
                 raise ValueError("Budget exhausted")
-            row = db.execute("INSERT INTO calls DEFAULT VALUES").lastrowid
+            row = db.execute("INSERT INTO calls(cents) VALUES (?)", (cents,)).lastrowid
         start = time.monotonic()
         values, tokens, cost = send(message)
         ms = round(1000 * (time.monotonic() - start))
         with db:
             db.execute("UPDATE calls SET tokens=?,usd=? WHERE id=?", (tokens, cost, row))
-    return values, dict(tokens=tokens, usd=cost, ms=ms, model=MODEL)
+    return values, dict(tokens=tokens, usd=cost, ms=ms, model=model)
 
 
 def lookup(message, path=LEDGER, send=translate, cap=2500):

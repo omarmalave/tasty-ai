@@ -63,13 +63,17 @@ with sync_playwright() as p:
         assert page.locator("article ol li").count()
         page.get_by_text("Traza del turno 5").click()
         page.locator("details[open]").get_by_text("Historial #1 · MCP").first.wait_for()
+        page.route("**/image", lambda route: route.fulfill(status=422))
+        page.get_by_text("Generar imagen").click()
+        page.get_by_text("Imagen no disponible").wait_for()
+        assert page.locator("article ol li").count()
         page.route("**/translate", lambda route: route.fulfill(status=422))
         page.get_by_text("Enviar esta receta").click()
         page.get_by_text("Conservamos la receta").wait_for()
         assert page.locator("article section").is_visible()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         last = export_trace(page)[-1]
-        assert last["unknownCharges"] == 1 and last["actions"][-1]["status"] == "failed"
+        assert last["unknownCharges"] == 2 and last["actions"][-1]["status"] == "failed"
         check_neighbors(page, "Recetas similares")
         check_accounting(page)
         page.reload()

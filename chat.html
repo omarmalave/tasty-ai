@@ -15,6 +15,7 @@ form{position:sticky;bottom:0;background:#fbf8ef;padding:20px 0}input{flex:1;min
 article{background:white;padding:20px;border-radius:18px;overflow-wrap:anywhere}
 small{color:#596655}li{margin-bottom:8px}
 header{flex-wrap:wrap}header button{font-size:14px;padding:8px 12px}details{overflow-wrap:anywhere}summary{cursor:pointer}
+article img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:18px}
 </style>
 <header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button><button id="export" disabled>Exportar trazas</button></header>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
@@ -56,7 +57,7 @@ function turnTrace(){
       add('p',localize('Costos sin confirmar','Unconfirmed charges')+': '+record.unknownCharges,panel);
     }
     for(const a of record.actions){
-      const name={chat:localize('Orquestador','Orchestrator'),ingredients:localize('Ingredientes','Ingredients'),translate:localize('Traducción','Translation')}[a.kind];
+      const name={image:localize('Imagen','Image'),chat:localize('Orquestador','Orchestrator'),ingredients:localize('Ingredientes','Ingredients'),translate:localize('Traducción','Translation')}[a.kind];
       const failed=a.status==='failed'?localize(' · error',' · failed'):'';
       add('p',name+' · '+a.ms+' ms'+failed,panel);
       if(a.provider){
@@ -112,6 +113,28 @@ function renderRecipe(parent,recipe,en){
     const list=add(tag,'',parent);
     items.forEach(item=>add('li',item,list));
   }
+}
+function offerImage(box,history,recipe,run){
+  const button=add('button',localize('Generar imagen con OpenRouter','Generate image with OpenRouter'),box);
+  const note=add('p',localize('Se enviarán etiquetas del plato.','Only dish tags will be sent.'),box);
+  note.setAttribute('aria-live','polite');
+  button.onclick=async()=>{
+    button.disabled=true;
+    note.textContent=localize('Generando imagen…','Generating image…');
+    try{
+      const result=await run.request('image',{turns:history,id:recipe.id});
+      if(result.id!==recipe.id)throw Error();
+      const img=new Image();
+      img.alt=localize('Ilustración de ','Illustration of ')+recipe.title;
+      img.src=result.image;
+      await img.decode();
+      button.replaceWith(img);
+      note.textContent=localize('Imagen generada por IA. Puede diferir del plato real.','AI-generated illustration. The actual dish may differ.');
+    }catch{
+      note.textContent=localize('Imagen no disponible. La receta sigue aquí.','Image unavailable. Your recipe is still here.');
+      button.disabled=false;
+    }
+  };
 }
 function offerTranslation(box,original,history,id,run){
   const button=add('button','Enviar esta receta a OpenRouter para traducirla',box);
@@ -206,6 +229,7 @@ async function ask(message, translate=ai.checked){
         const more=add('button',en?'Similar recipes':'Recetas similares',box);
         more.onclick=()=>ask(more.textContent,false);
       }
+      offerImage(box,[...turns],r.recipe,run);
       const original=add('section','',box);
       renderRecipe(original,r.recipe,en);
       if(!en)offerTranslation(box,original,[...turns],r.recipe.id,run);

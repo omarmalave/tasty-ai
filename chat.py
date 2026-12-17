@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from dish import illustrate
 from intent import lookup, localize_recipe
 
 
@@ -171,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(Path(__file__).with_name("chat.html").read_bytes(), "text/html")
 
     def do_POST(self):
-        if self.path not in ("/chat", "/ingredients", "/translate") or self.headers.get_content_type() != "application/json":
+        if self.path not in ("/chat", "/ingredients", "/translate", "/image") or self.headers.get_content_type() != "application/json":
             return self.send_error(400)
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -180,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             turns = json.loads(self.rfile.read(n))
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
-            if self.path == "/translate":
+            if self.path in ("/translate", "/image"):
                 if not isinstance(turns, dict) or type(turns.get("id")) is not int:
                     raise ValueError
                 expected_id = turns["id"]
@@ -205,11 +206,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(503, "Recipe search unavailable")
         interaction = dict(turn=len(turns), spans=spans,
                            ms=round((time.perf_counter() - start) * 1000, 2))
-        if self.path == "/translate":
-            if reply.get("recipe", {}).get("id") != expected_id or reply["language"] != "es":
+        if self.path in ("/translate", "/image"):
+            if reply.get("recipe", {}).get("id") != expected_id:
+                return self.send_error(400)
+            if self.path == "/translate" and reply["language"] != "es":
                 return self.send_error(400)
             try:
-                reply = localize_recipe(reply["recipe"])
+                action = illustrate if self.path == "/image" else localize_recipe
+                reply = action(reply["recipe"])
             except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
                 return self.send_error(422)
         elif "recipe" in reply:
