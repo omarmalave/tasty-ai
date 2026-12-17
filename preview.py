@@ -16,6 +16,7 @@ def configure(host, password, *, enable_ai=False):
 
     class Preview(Handler):
         paid_enabled = enable_ai
+        agent_enabled = enable_ai
 
         def end_headers(self):
             self.send_header("X-Frame-Options", "DENY")
@@ -50,7 +51,7 @@ def configure(host, password, *, enable_ai=False):
             if self.headers.get("Origin") != "https://" + host:
                 return self.send_error(403)
             if self.path != "/chat" and not (self.paid_enabled and self.path in (
-                    "/ingredients", "/translate", "/image")):
+                    "/ingredients", "/translate", "/image", "/agent")):
                 return self.send_error(403)
             super().do_POST()
 

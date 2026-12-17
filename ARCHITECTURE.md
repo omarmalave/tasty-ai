@@ -2,15 +2,19 @@
 
 TastyAI recommends records from one pinned RecipeNLG snapshot. The central constraint is provenance. Search may return no matches, a comparison may be inconclusive, and a generated image may be approximate. A model cannot create an alternative source recipe.
 
-This document describes the local application exercised on December 17, 2026. The [demo guide](DEMO.md) links observable behavior to the implementation. The original assignment PDF was unavailable in the workspace. The requirements below follow the project handoff.
+This document describes the local application exercised on December 17, 2026. The [demo guide](DEMO.md) links observable behavior to the implementation. The hosted design follows the BEON Final Exercise, pages 2–5. The recorded walkthrough covers the earlier prototype at 7ac729e or before.
 
 ## One interaction
 
 ```mermaid
 flowchart TD
   UI[Browser] -->|Normalized turns| O[Python orchestrator]
-  UI -->|Recognized ingredient list| Q[Qwen via OpenRouter]
-  Q -->|English terms| UI
+  O -->|Message, filters, option titles| Q[Qwen planner via OpenRouter]
+  Q -->|Bounded action| O
+  S -->|Titles and total times| R[Qwen search specialist]
+  R -->|Change optional focus, accept or stop| S
+  R --> L
+
   O -->|Search constraints| S[Candidate reviewer]
   S -->|search_recipes| M[MCP stdio server]
   M --> D[(Read-only SQLite FTS5)]
@@ -20,8 +24,8 @@ flowchart TD
   S -->|Insufficient eligible hits, one retry| S
   S -->|Up to three records| O
   O -->|Cards, comparison or selection| UI
-  UI -->|Optional selected ID and turns| G[Server rechecks selection]
-  G -->|Selected text with consent| Q
+  UI -->|Selected ID and normalized turns| G[Server rechecks selection]
+  G -->|Selected source for Spanish translation| Q
   G -->|Culinary tags| F[FLUX via OpenRouter]
   F --> UI
   Q -->|Checked translation| UI
@@ -29,8 +33,8 @@ flowchart TD
   F -.-> L
 ```
 
-- **Orchestrator.** [chat.py](chat.py) reconstructs preferences, language and the latest list from at most 20 user turns. A selection refers to that list. An empty result invalidates earlier positions. Only an explicit reset removes the time bound. The bilingual parser recognizes a limited vocabulary. Ambiguous opening messages default to Spanish.
-- **Specialist.** The reviewer decides whether three hits suffice. It rejects flagged conflicts and checks soup context. If the first page is full but has fewer than three eligible results, it expands from 3 to 24 once. It never relaxes filters. This is deterministic autonomous iteration with a fixed policy. There is no independent LLM planning agent or general semantic verifier.
+- **Orchestrator.** [agents.py](agents.py) delegates interpretation to a structured Qwen planner. It supplies the current user message, prior preset and up to three option titles. Python owns constraint merging, language, replay and dispatch. The client retains canonical history. Selection, comparison and media validation can replay it through [chat.py](chat.py) without repeating paid planning. The local prototype uses the deterministic parser.
+- **Specialist.** A second Qwen role reviews actual retrieved titles and durations against the request and previously attempted searches. It chooses acceptance, rejection or a revised optional focus. The host preserves mandatory terms and structured filters, prevents duplicate searches and allows at most three model reviews. The deterministic 3-to-24 candidate expansion remains a retrieval helper. Separating model decisions from filter enforcement allows query exploration without granting general database access. The reviewer sees limited evidence and cannot certify dietary safety.
 - **Tool.** [recipe_tools.py](recipe_tools.py) exposes only search_recipes over a long-lived local MCP session. It bounds arguments and result count. SQLite opens read-only. Keeping search behind this interface lets a separate MCP client reuse it without exposing arbitrary SQL or paid actions. The CLI calls the same search function directly for parity checks. Stdio adds process startup and serialization overhead but requires no network service.
 - **Functions.** Text normalization, evidence checks, vector ranking and trace formatting have fixed inputs and outputs. They need no model or independent loop. The UI requests optional model work through the Python server. It never receives API keys.
 

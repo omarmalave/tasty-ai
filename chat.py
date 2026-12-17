@@ -189,6 +189,7 @@ def application(port=8077, *, host="127.0.0.1", handler=None):
 
 class Handler(BaseHTTPRequestHandler):
     paid_enabled = True
+    agent_enabled = False
 
     def valid_host(self):
         return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
@@ -205,12 +206,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/":
             return self.send_error(404)
         page = Path(__file__).with_name("chat.html").read_bytes()
+        if self.agent_enabled:
+            page = page.replace(b'data-agent="no"', b'data-agent="yes"')
         if not self.paid_enabled:
             page = page.replace(b'data-paid="yes"', b'data-paid="no"')
         self.send(page, "text/html")
 
     def do_POST(self):
-        if self.path not in ("/chat", "/ingredients", "/translate", "/image") or self.headers.get_content_type() != "application/json":
+        if self.path not in ("/chat", "/ingredients", "/translate", "/image", "/agent") or self.headers.get_content_type() != "application/json":
             return self.send_error(400)
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -239,7 +242,14 @@ class Handler(BaseHTTPRequestHandler):
         start = time.perf_counter()
         spans = []
         try:
-            reply = respond(turns, self.server.find, spans)
+            if self.path == "/agent":
+                if not self.agent_enabled:
+                    return self.send_error(403)
+                from agents import run
+                reply = run(turns, self.server.find)
+                spans = reply.pop("spans")
+            else:
+                reply = respond(turns, self.server.find, spans)
         except ValueError:
             return self.send_error(400)
         except RetrievalError:
