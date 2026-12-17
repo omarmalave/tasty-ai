@@ -69,3 +69,20 @@ Run `python3 -B rehearse.py --record` with system FFmpeg (libx264) and the refre
 Run `python3 -B film.py LOCAL LIVE` from the repository root. Substitute the directory printed by the current --record run for LOCAL and the archived --image rehearsal directory for LIVE. Use artifacts from the same pinned dataset. The builder reads local files, reruns the deterministic probes and bounded verification, and renders 22 scenes at 15 seconds each. It reuses the historical Qwen results recorded above. No API key or new paid requests are required for assembly.
 
 The silent 1080p film uses English commentary and Spanish browser captures. Architecture starts at 00:15, chat at 01:00, traces at 02:15, code at 03:00, evaluations at 03:30 and the positive comparison at 04:15. Keep the printed MP4 and its inputs private.
+
+## Offline browser performance
+
+Run `OPENBLAS_NUM_THREADS=1 python3 -B measure_chat.py` from a full clone with the local index and verification dependencies. This loads the pinned chat.py and chat.html from 63d3bbc in temporary storage alongside the current pair (9d21dd5 for these measurements). Both use today's retrieval stack, data and one Chromium process on the same host. No checkout changes or provider requests occur.
+
+Median milliseconds in Chromium 156.0.8078.79, with a viewport height of 850 pixels.
+
+| Stage | 390 before | 390 after | 1280 before | 1280 after |
+|---|---:|---:|---:|---:|
+| First contentful paint | 146.0 | 136.0 | 152.0 | 130.0 |
+| Italian low-carb search | 107.9 | 109.5 | 105.4 | 109.2 |
+| Compare | 70.1 | 65.7 | 60.8 | 66.7 |
+| Add time limit | 86.8 | 84.3 | 87.2 | 95.3 |
+| Remove time limit | 95.8 | 102.7 | 95.2 | 95.0 |
+| Select second recipe | 93.0 | 95.4 | 93.4 | 94.8 |
+
+Each width uses one discarded warmup pair followed by ten alternating pairs with fresh browser contexts. Interaction timing starts at form submission and ends on the second animation frame after the input unlocks. This approximates an opportunity to paint the response. It excludes typing, server startup, external network latency and paid inference. A narrow viewport does not emulate phone hardware. Treat small differences as run-to-run noise. Repeat any stage marked REVIEW (over 20% slower) before investigating. Raw samples in outputs/chat-timings.json follow table order, grouped by width and then before/after.
