@@ -69,3 +69,7 @@ The chat now exports per-turn metadata with replay spans, local and provider tim
 ## Image checkpoint
 
 Integrated opt-in images with selection verification and per-turn charges. AkashML routing failed before generation. Two Black Forest Labs calls succeeded, including live mobile Chromium. Ledger reports $0.0343074 total and $0.46 reserved, counting failed attempts. Next address private deploy readiness, shared budget enforcement and session persistence. No service provisioned.
+
+## Preference memory checkpoint
+
+An explicit local preset carries normalized preferences between sessions. Chromium checked both widths, blocked storage, corrupt data, deletion, cross-profile isolation and replay without provider calls. No deployment or model spending. Next address private deployment packaging, access controls and durable shared budget storage before any release.

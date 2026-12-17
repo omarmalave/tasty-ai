@@ -81,3 +81,9 @@ Select a recipe and click **Generate image with OpenRouter**. The server verifie
 The [FLUX.2 Klein 4B endpoint](https://openrouter.ai/api/v1/models/black-forest-labs/flux.2-klein-4b/endpoints) advertised $0.00000341796875 per image output token on 2026-12-17. The app checks the Black Forest Labs route and requests a single square 1K image with no provider fallback. Each of two successful probes cost $0.017. Ten cents is a conservative local reservation, not a provider-enforced price ceiling.
 
 Run `python3 -B verify_image.py --live` for a paid Chromium check using synthetic chicken soup. Repeat with `python3 -B verify_image.py` for a cached offline check. Keep the preview and response in ignored outputs/. The trace export contains only metadata.
+
+### Optional search memory
+
+After a search, choose **Save in this browser** to replace one local preset. Start a new chat and choose **Use preferences** to run a fresh local search. **Forget** removes the saved preset without changing the active conversation.
+
+The key `tastyai.preferences.v1` contains the session language, Italian and low-carb flags, time limit and up to six normalized keywords. Larger searches cannot be saved. Messages, recipes, traces, selection numbers and consent for paid actions are excluded. Anyone sharing this browser profile and origin can see the preset. Reload clears the current chat. Blocking storage disables saving while search continues.

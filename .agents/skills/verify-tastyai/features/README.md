@@ -3,3 +3,4 @@ Run the parent harness on the pinned local index. Check [selection](selection.md
 
 Check [trace export](traces.md) before changing turn accounting.
 Check [dish illustrations](images.md) for optional generation.
+Check [saved preferences](preferences.md) when changing session behavior.
