@@ -1,6 +1,34 @@
 """Run against python3 chat.py with Playwright and system Chromium."""
+import json
 import os
 from playwright.sync_api import sync_playwright
+
+def export_trace(page):
+    with page.expect_download() as event:
+        page.locator("#export").click()
+    data = event.value.path().read_text()
+    assert not any(word in data for word in ("salmón", "broccoli", "Cena", "Roll Ups", "API_KEY"))
+    return json.loads(data)
+
+
+def check_accounting(page):
+    page.reload()
+    assert page.locator("#export").is_disabled()
+    page.route("**/ingredients", lambda route: route.fulfill(json=dict(
+        language="es", terms=["salmon", "broccoli"], tokens=74, usd=0.0000102,
+        model="fixture", ms=150)))
+    page.locator("#ai").check()
+    page.locator("form input").fill("salmón y brócoli")
+    page.locator("form input").press("Enter")
+    page.get_by_text("Búsqueda: salmon broccoli").wait_for()
+    page.locator("main button:enabled").first.click()
+    page.get_by_text("RecipeNLG · #1684957").wait_for()
+    first, second = export_trace(page)
+    assert first["tokens"] == 74 and first["usd"] == 0.0000102
+    assert second["tokens"] == second["usd"] == 0
+    assert second["actions"][0]["spans"][0]["replay"]
+    page.unroute("**/ingredients")
+
 
 def check_neighbors(page, label):
     if os.getenv("CHECK_VECTORS") != "1":
@@ -40,7 +68,10 @@ with sync_playwright() as p:
         page.get_by_text("Conservamos la receta").wait_for()
         assert page.locator("article section").is_visible()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        last = export_trace(page)[-1]
+        assert last["unknownCharges"] == 1 and last["actions"][-1]["status"] == "failed"
         check_neighbors(page, "Recetas similares")
+        check_accounting(page)
         page.reload()
         page.locator("form input").fill("Sopa italiana de pollo en menos de 30 minutos")
         page.locator("form input").press("Enter")

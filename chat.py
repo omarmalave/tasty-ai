@@ -203,8 +203,8 @@ class Handler(BaseHTTPRequestHandler):
             reply = respond(turns, self.server.find, spans)
         except RetrievalError:
             return self.send_error(503, "Recipe search unavailable")
-        reply["interaction"] = dict(turn=len(turns), spans=spans,
-                                    ms=round((time.perf_counter() - start) * 1000, 2))
+        interaction = dict(turn=len(turns), spans=spans,
+                           ms=round((time.perf_counter() - start) * 1000, 2))
         if self.path == "/translate":
             if reply.get("recipe", {}).get("id") != expected_id or reply["language"] != "es":
                 return self.send_error(400)
@@ -215,6 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         elif "recipe" in reply:
             from semantic import available
             reply["similar"] = available()
+        reply["interaction"] = interaction
         self.send(json.dumps(reply).encode(), "application/json")
 
 

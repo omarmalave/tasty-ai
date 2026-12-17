@@ -68,6 +68,8 @@ The local model fits [TF-IDF](https://scikit-learn.org/stable/modules/generated/
 
 The chat initializes one MCP stdio session and checks the read-only manifest before serving. To connect a separate local MCP client, launch `python3 -B recipe_tools.py` from this directory. Only `search_recipes` is exposed. It supports English terms, title filters, a time bound, a similar source ID and a limit of 1–24. It opens SQLite in read-only mode. No SQL, filesystem paths or provider credentials appear in the tool interface. The CLI remains an independent reference.
 
-Expand **Turn trace** to inspect specialist attempts and replay counts. The turn time covers local orchestration and MCP calls. Provider timings and costs appear separately. Replay still recomputes earlier searches. The traces stay in the browser.
+Expand **Turn trace** for each submitted message. Ingredient lookup and optional recipe translation belong to that turn. Elapsed time sums browser requests excluding user think time. Server, MCP and OpenRouter times are nested measurements. Replay recomputes local searches without repeating provider calls. Failed provider actions with missing usage are marked unknown. The ledger remains authoritative for reservations.
+
+Choose **Export traces** before reloading to download session JSON. The export contains timings, model IDs, token counts, reported USD, statuses and retrieval counts. It omits messages and recipe content. Reload clears browser traces.
 
 Python 3.12 uses the tested [MCP 1.29.0 SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.29.0) and [AnyIO 4.14.2 blocking portal](https://github.com/agronholm/anyio/blob/4.14.2/docs/threads.rst). The SDK can emit a Pydantic settings warning for the unused lifespan field. Check initialization, discovery and real query parity with `python3 -B -m unittest test_recipe_tools`.
