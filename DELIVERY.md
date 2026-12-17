@@ -85,3 +85,7 @@ See ARCHITECTURE.md and DEMO.md. Both offline and live-image five-turn Chromium 
 ## Timing checkpoint
 
 Reviewed all eight extracted totals and rebuilt the local index and vectors. Chromium at 390 and 1280 px compared 20 and 10 minutes and selected #1892466. The offline rehearsal still selected #1105854 with unknown timing. No new spend. Next prepare a private demo recording covering both outcomes. Keep deployment on hold pending permission and rights review.
+
+## Private walkthrough checkpoint
+
+Recorded and inspected all nine scenes of the 45-second offline MP4 (see DEMO.md). Verified both comparison outcomes, zero spend and rejection of mixed recording and illustration flags. The video stays outside Git. Next audit the demo against the original BEON rubric if available. Keep release on hold.

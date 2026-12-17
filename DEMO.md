@@ -59,3 +59,7 @@ The three soup probes matched nine reviewed slots, with two, one and two special
 ## Optional timing comparison
 
 Start a fresh chat without saved filters. Select **Menos de media hora** and ask **¿Cuál de las dos primeras tarda menos?** Mock Stroganoff reports 20 minutes and Kettle Corn reports 10. Select the second result and check the total on RecipeNLG #1892466. Only eight recipes in the pinned sample have supported totals.
+
+## Private video
+
+Run `python3 -B rehearse.py --record` with system FFmpeg (libx264) and the refreshed timing index. The printed rehearsal directory contains walkthrough.mp4, nine Chromium screenshots and the first conversation's trace. Each screenshot appears for five seconds without audio. The second conversation starts at 00:30. Recording excludes the paid --image mode. Keep all artifacts private.
