@@ -49,6 +49,8 @@ class CatalogTests(unittest.TestCase):
             if db.execute('PRAGMA user_version').fetchone()[0] != 2:
                 self.skipTest('Pilot index')
             self.assertEqual(db.execute('SELECT count(*) FROM recipes').fetchone()[0], 2231142)
+            vegetarian = search(db, "vegetarian", estimates=True)
+            self.assertRegex(vegetarian[0]["title"].lower(), r"omelette|curry|stew|burger|pizza|risotto|pasta|soup|enchiladas|tacos|noodles|lasagna|chili")
             for query, bound in [('japanese vegetarian', 20), ('mexican vegetarian', 30), ('greek', 25)]:
                 hits = search(db, query, estimates=True, under=bound)
                 self.assertTrue(hits, query)

@@ -97,3 +97,7 @@ Semantic memory is one explicitly saved search profile. Episodic memory stores u
 Procedural memory is static and versioned with code. PLAN and REVIEW in agents.py encode role instructions. The host enforces the retry budget, eligibility and numeric translation checks. The model cannot write rules. Activity labels working, semantic and episodic use without exporting saved values.
 
 The isolation boundary is browser profile and origin. A new device cannot retrieve saves. Authenticated per-user storage would be needed for cross-device sync. A larger web instance alone would not provide identities or durable storage.
+
+### Preference proposals
+
+[preferences.py](preferences.py) is a stateless recognizer over the current message only. A small grammar and a closed vocabulary map explicit first-person clauses to validated catalog filters. This keeps temporary requests, model guesses and prior turns out of the proposed memory. The tradeoff is lower recall on unfamiliar wording. The browser shows the proposal, checks for concurrent changes and writes a single local preset only on confirmation. A replacement discards previous filters. Proposals are omitted from trace exports. Broad category-only searches try named main dishes first, retaining the original query as a fallback.

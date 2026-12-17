@@ -18,8 +18,10 @@ header{flex-wrap:wrap}header button{font-size:14px;padding:8px 12px}details{over
 article img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:18px}
 #likes div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #likes summary{cursor:pointer;font-weight:bold}
-#likes,#saved{background:#e9efdf;padding:12px;border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
-#likes button,#saved button,#save{padding:7px 12px;font-size:14px;margin:5px}
+#proposal small{display:block;margin:5px 0}
+#confirm-preference{background:#20563e;color:white}
+#proposal,#likes,#saved{background:#e9efdf;padding:12px;border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
+#proposal button,#likes button,#saved button,#save{padding:7px 12px;font-size:14px;margin:5px}
 #memory-note{display:block}
 dialog{width:min(680px,86vw);max-height:80vh;background:#fbf8ef;color:inherit;border:0;border-radius:20px}
 dialog::backdrop{background:#122b2488}
@@ -33,6 +35,7 @@ html[data-agent="yes"] main > button.dish{display:flex;align-items:center;justif
 <details id="likes" hidden></details>
 <aside id="saved" hidden></aside>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
+<aside id="proposal" aria-live="polite" hidden></aside>
 <button id="save" hidden></button><small id="memory-note" aria-live="polite"></small>
 <form><input required maxlength="300" aria-label="Mensaje" placeholder="Escribe tu mensaje"><button>Enviar</button></form>
 <script>
@@ -73,7 +76,8 @@ function describe(value){
           diet==='1' && (en?'Low carb':'Baja en carbohidratos'),
           time==='31'?'≤ 30 min':time!=='0' && '< '+time+' min',en?keywords:keywords.split(' ').map(w=>({
             vegetarian:'vegetariana',japanese:'japonesa',mexican:'mexicana',chicken:'pollo',soup:'sopa',
-            greek:'griega',salad:'ensalada',salmon:'salmón',broccoli:'brócoli'
+            indian:'india',thai:'tailandesa',korean:'coreana',french:'francesa',chinese:'china',
+            spanish:'española',vietnamese:'vietnamita',mediterranean:'mediterránea',greek:'griega',salad:'ensalada',salmon:'salmón',broccoli:'brócoli',avocado:'aguacate',spinach:'espinaca'
           })[w]||w).join(' ')].filter(Boolean).join(' · ');
 }
 const episodeKey='tastyai.likes.v1';
@@ -150,15 +154,50 @@ function showMemory(){
     };
   }catch{storageError()}
 }
+const proposal=document.querySelector('#proposal');
+function offerPreference(value){
+  proposal.replaceChildren();
+  proposal.hidden=true;
+  const label=describe(value);
+  if(!label)return;
+  try{
+    const old=localStorage.getItem(storageKey);
+    const prior=describe(old);
+    if(old===value)return;
+    proposal.hidden=false;
+    saveButton.hidden=true;
+    add('strong',localize('¿Recordar esta preferencia?','Remember this preference?'),proposal);
+    add('div',label,proposal);
+    const note=prior?localize('Reemplazará lo guardado en este navegador · ','This will replace the saved preference in this browser · ')+prior:
+      localize('Solo en este navegador. Puedes borrarla cuando quieras.','Only in this browser. You can forget it anytime.');
+    add('small',note,proposal);
+    const confirm=add('button',prior?localize('Reemplazar','Replace'):localize('Guardar','Save'),proposal);
+    confirm.id='confirm-preference';
+    confirm.onclick=()=>{
+      try{
+        if(localStorage.getItem(storageKey)!==old)return offerPreference(value);
+        savePreference(value);
+      }catch{storageError()}
+    };
+    add('button',localize('Ahora no','Not now'),proposal).onclick=()=>{
+      proposal.hidden=true;
+      proposal.replaceChildren();
+    };
+  }catch{storageError()}
+}
 function storageError(){
+  proposal.hidden=true;
   savedBox.hidden=true;
   saveButton.hidden=true;
   memoryNote.textContent=localize('Almacenamiento local no disponible.','Local storage unavailable.');
 }
-saveButton.onclick=()=>{
-  if(!currentPreset || !describe(currentPreset))return;
+saveButton.onclick=()=>savePreference(currentPreset);
+function savePreference(value){
+  if(!describe(value))return;
   try{
-    localStorage.setItem(storageKey,currentPreset);
+    localStorage.setItem(storageKey,value);
+    proposal.hidden=true;
+    proposal.replaceChildren();
     memoryNote.textContent=localize('Guardado en este navegador.','Saved in this browser.');
     showMemory();
   }catch{storageError()}
@@ -341,6 +380,8 @@ async function ask(message, translate=ingredientsFor(message), display=message,e
   if(records.length>=20 || turns.length>=20){add('p',localize('Inicia otra charla para continuar.','Start a new chat to continue.'));return}
   input.disabled=true;
   saveButton.disabled=true;
+  proposal.hidden=true;
+  proposal.replaceChildren();
   memoryNote.textContent='';
   showMemory();
   const previous=main.querySelectorAll('button:enabled');
@@ -391,6 +432,7 @@ async function ask(message, translate=ingredientsFor(message), display=message,e
     const description=describe(currentPreset);
     saveButton.hidden=!description;
     saveButton.textContent=localize('Guardar en este navegador','Save in this browser')+' · '+description;
+    if(r.preferenceSuggestion)offerPreference(r.preferenceSuggestion);
     if(!(agent && r.recipe))add('p',r.text);
     if(r.cards){
       r.cards.forEach((c,i)=>{

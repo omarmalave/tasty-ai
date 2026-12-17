@@ -141,12 +141,15 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
             sql += " JOIN json_each(?) n ON r.id=n.value"
             params.append(json.dumps(list(ranks)))
     categories = False
+    broad = False
     if words:
         sql += " JOIN terms ON terms.rowid=r.id WHERE terms MATCH ?"
         if full:
             from catalog import CUISINES
-            categories = bool(set(words).intersection([*CUISINES, "vegetarian"]))
-            words = ["tag" + w if w in [*CUISINES, "vegetarian"] else w for w in words]
+            labels = {*CUISINES, "vegetarian"}
+            categories = bool(set(words) & labels)
+            broad = estimates and seed is None and not (under or italian or low_carb) and set(words) <= labels
+            words = ["tag" + w if w in labels else w for w in words]
         params.append(" AND ".join(f'"{w}"' for w in words))
     else:
         sql += " WHERE 1"
@@ -175,12 +178,29 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
     elif words:
         sql += "bm25(terms, 5, 1, 1), "
     diversify = estimates and (full or under is not None)
-    cur = db.execute(sql + "r.id LIMIT ?", [*params, limit * (12 if categories else 3) if diversify else limit])
-    names = [d[0] for d in cur.description]
+    sql += "r.id LIMIT ?"
+    params.append(limit * (12 if categories else 3) if diversify else limit)
+
+    def candidates():
+        if broad:
+            # Prefer main dishes before unrestricted matches such as pickles.
+            mains = ("title:(lasagna OR stew OR chili OR burger OR curry OR pasta OR soup "
+                     "OR tacos OR risotto OR noodles OR enchiladas OR pizza OR omelette)")
+            if words == ["tagvegetarian"]:
+                mains += " AND title:vegetarian"
+            yield [params[0] + " AND " + mains, params[1]]
+        yield params
+
+    def records():
+        for arguments in candidates():
+            cur = db.execute(sql, arguments)
+            names = [d[0] for d in cur.description]
+            for row in cur:
+                yield dict(zip(names, row))
+
     result = []
     seen_titles = set()
-    for record in cur:
-        item = dict(zip(names, record))
+    for item in records():
         if diversify:
             title = item["title"].strip().casefold()
             if title in seen_titles:
