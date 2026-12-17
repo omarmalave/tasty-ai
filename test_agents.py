@@ -72,3 +72,10 @@ class AgentTests(unittest.TestCase):
         result = run(["preset:en:1:0:0:chicken", "Do you have an option with less carbs?"],
                      Mock(return_value=[]), model)
         self.assertEqual(result["history"], ["preset:en:1:1:0:chicken"])
+
+    def test_dish_survives_focus_change(self):
+        model = Mock(side_effect=[["es","search","italian","~crispy"], ["retry","crispy","Italian soup"], ["accept"]])
+        find = Mock(side_effect=[[], [dict(id=1, title="Italian Soup", conflict=False)]])
+        result = run(["Busco una sopa italiana, idealmente con un toque crujiente"], find, model)
+        self.assertEqual([c.args[0] for c in find.call_args_list], ["crispy soup", "soup"])
+        self.assertEqual(result["history"], ["preset:es:1:0:0:soup"])
