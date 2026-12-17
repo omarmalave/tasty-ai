@@ -101,3 +101,17 @@ The template requests a free Python web service with automatic code deploys off.
 The build downloads the pinned 2.29 GB CSV to temporary storage, verifies SHA-256 and constructs local SQLite and semantic indexes. Check build resources and free usage allowances before applying. The derived artifacts contain recipe data. Do not publish them. No Render API key or OpenRouter secret belongs in this profile. Provider routes are denied because [free storage](https://render.com/docs/free) cannot preserve the spending ledger across restarts.
 
 Run `python3 -B -m unittest test_preview` and `python3 -B verify_preview.py` after indexing. The second command needs OpenSSL, Playwright and Chromium. It maps a test hostname to a loopback TLS server with an ephemeral certificate and password. This verifies application behavior only. Render build limits, proxy behavior and external access remain untested.
+
+### Similar recipe benchmark
+
+After building the index and semantic vectors, run `OPENBLAS_NUM_THREADS=1 python3 -B evaluate_alternatives.py`. Each member of a frozen title family becomes a seed. The relevant set consists of the remaining family IDs. Both methods exclude the seed and conflicts and retain the same Italian or low-carb title flag. The lexical score is token-set Jaccard over the title and ingredient entities, breaking ties by ID. The semantic path uses the production reviewer and vector ranking.
+
+| Title family | Seeds | Lexical recall@3 | Semantic recall@3 |
+|---|---:|---:|---:|
+| Italian wedding soup | 4 | 58.33% | 58.33% |
+| Creamy Italian dressing | 5 | 45.00% | 60.00% |
+| Low-carb chicken enchiladas | 3 | 33.33% | 33.33% |
+| Low-carb pancakes | 15 | 6.67% | 16.67% |
+| Mean across seeds | 27 | 24.38% | 32.72% |
+
+The command checks the snapshot digest and all six stored source fields for each seed and returned ID. It fails on invalid lists, mismatched records or lower overall semantic recall. Pancakes account for 15 of 27 seeds and have a maximum recall of 3/14. These development labels measure title-family recovery. They do not establish dietary suitability, general relevance or superiority over full-text search for free-form prompts.
