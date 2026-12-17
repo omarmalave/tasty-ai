@@ -1,4 +1,4 @@
-"""Password-gated, model-free review server. Requires a TLS reverse proxy."""
+"""Password-gated, opt-in review server. Requires a TLS reverse proxy."""
 import base64
 import hmac
 import os
@@ -7,7 +7,7 @@ import re
 from chat import Handler, application
 
 
-def configure(host, password):
+def configure(host, password, *, enable_ai=False):
     if not re.fullmatch(r"[a-z0-9-]+\.onrender\.com", host):
         raise ValueError("Expected a Render service hostname")
     if not re.fullmatch(r"[!-~]{32,128}", password):
@@ -15,7 +15,7 @@ def configure(host, password):
     expected = b"Basic " + base64.b64encode(f"demo:{password}".encode())
 
     class Preview(Handler):
-        paid_enabled = False
+        paid_enabled = enable_ai
 
         def end_headers(self):
             self.send_header("X-Frame-Options", "DENY")
@@ -47,7 +47,10 @@ def configure(host, password):
         def do_POST(self):
             if not self.authorized():
                 return
-            if self.path != "/chat" or self.headers.get("Origin") != "https://" + host:
+            if self.headers.get("Origin") != "https://" + host:
+                return self.send_error(403)
+            if self.path != "/chat" and not (self.paid_enabled and self.path in (
+                    "/ingredients", "/translate", "/image")):
                 return self.send_error(403)
             super().do_POST()
 
@@ -55,7 +58,8 @@ def configure(host, password):
 
 
 if __name__ == "__main__":
-    handler = configure(os.getenv("RENDER_EXTERNAL_HOSTNAME", ""), os.getenv("PREVIEW_PASSWORD", ""))
+    handler = configure(os.getenv("RENDER_EXTERNAL_HOSTNAME", ""), os.getenv("PREVIEW_PASSWORD", ""),
+                        enable_ai=bool(os.getenv("OPENROUTER_API_KEY")))
     with application(int(os.getenv("PORT", "10000")), host="0.0.0.0", handler=handler) as http:
         if not http.find("chicken", limit=1):
             raise RuntimeError("Recipe index unavailable")
