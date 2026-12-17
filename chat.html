@@ -284,7 +284,7 @@ async function ask(message, translate=paid && ai.checked, display=message){
         if(c.total_minutes)add('small',localize(' Total según la fuente · ',' Source total · ')+c.total_minutes+' min');
       });
       add('hr','');
-      if(r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
+      if(r.trace && r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
       choice(en?'Under 30 minutes':'Menos de media hora');
     }
     if(r.trace){

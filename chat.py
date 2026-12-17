@@ -124,6 +124,7 @@ def respond(turns, find, spans=None):
                     choice = "first" if first < second else "second"
                     reply = say(f"Según la fuente, la {winner} tarda menos. La primera indica {first} min y la segunda {second} min.",
                                 f"The {choice} is faster according to the sources. The first reports {first} min and the second {second} min.")
+                reply["cards"] = cards
             continue
         elif position:
             index = ORDINALS[position[0]]

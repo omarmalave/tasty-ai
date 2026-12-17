@@ -41,3 +41,13 @@ class SourceTimes(unittest.TestCase):
         db.executemany("INSERT INTO recipes VALUES (?, ?, 0, 0, ?, '[]', '[]', '[]')",
                        [(1, 1, None), (2, 1, 30), (3, 0, 10), (4, 1, 29)])
         self.assertEqual([r["id"] for r in search(db, italian=True, under=30)], [4])
+
+    def test_comparison_keeps_rank_without_new_search(self):
+        rows = [dict(id=i, total_minutes=m, conflict=False) for i, m in enumerate((20, 10, 18))]
+        find = Mock(return_value=rows)
+        spans = []
+        result = respond(["Under 30 minutes", "Which is faster?"], find, spans)
+        self.assertEqual(result["cards"], rows)
+        self.assertIn("second", result["text"])
+        self.assertTrue(all(span["replay"] for span in spans))
+        find.assert_called_once()
