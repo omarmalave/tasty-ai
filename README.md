@@ -35,7 +35,7 @@ The index keeps low-carb title matches and fills the remaining slots by seeded s
 
 ## Local chat
 
-After indexing, run `python3 -B chat.py` and visit http://127.0.0.1:8077/. The local English and Spanish prototype supports suggested queries, comparison, a 30-minute limit and ordinal selection. It displays English source recipes. It cannot certify nutrition, allergens or cooking times. Keep this development server on loopback.
+Install the chat dependencies with `python3 -m pip install -r requirements.txt`. After indexing, run `python3 -B chat.py` and visit http://127.0.0.1:8077/. The local English and Spanish prototype supports suggested queries, comparison, a 30-minute limit and ordinal selection. It displays English source recipes. It cannot certify nutrition, allergens or cooking times. Keep this development server on loopback.
 
 Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and system Chromium to check both viewport sizes against the pinned index.
 
@@ -63,3 +63,11 @@ The local model fits [TF-IDF](https://scikit-learn.org/stable/modules/generated/
 - `python3 -B evaluate.py --judge` adds two paid synthetic checks. The judge grades Spanish, comparison and uncertainty separately. Inspect the labels, token counts, latency and USD on standard output.
 - `python3 -B verify_retries.py` exhaustively checks short conflict sequences. See the project skill verify-tastyai-retries for bounds.
 - `bash .agents/skills/verify-tastyai/run.sh` exercises the browser journeys with local vectors. Keep the verification maps current with maintain-verification-skill and maintain-formal-verification-skill.
+
+### Recipe tools and traces
+
+The chat initializes one MCP stdio session and checks the read-only manifest before serving. To connect a separate local MCP client, launch `python3 -B recipe_tools.py` from this directory. Only `search_recipes` is exposed. It supports English terms, title filters, a time bound, a similar source ID and a limit of 1–24. It opens SQLite in read-only mode. No SQL, filesystem paths or provider credentials appear in the tool interface. The CLI remains an independent reference.
+
+Expand **Turn trace** to inspect specialist attempts and replay counts. The turn time covers local orchestration and MCP calls. Provider timings and costs appear separately. Replay still recomputes earlier searches. The traces stay in the browser.
+
+Python 3.12 uses the tested [MCP 1.29.0 SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.29.0) and [AnyIO 4.14.2 blocking portal](https://github.com/agronholm/anyio/blob/4.14.2/docs/threads.rst). The SDK can emit a Pydantic settings warning for the unused lifespan field. Check initialization, discovery and real query parity with `python3 -B -m unittest test_recipe_tools`.

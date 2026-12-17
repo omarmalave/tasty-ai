@@ -14,7 +14,7 @@ def verify():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = p.chromium.launch(executable_path="/usr/bin/chromium")
         try:
-            with patch.object(chat, "search", return_value=[fixture]):
+            with patch.object(server, "find", return_value=[fixture], create=True):
                 page = browser.new_page()
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.get_by_text("Pollo", exact=True).click()
