@@ -1,0 +1,57 @@
+# TastyAI demo rehearsal
+
+Target a private seven-minute recording. Use a clean browser profile, close unrelated tabs and hide terminals containing credentials. Confirm source display rights before distribution. This guide and the rehearsal script do not constitute a recorded submission.
+
+## Before recording
+
+Follow [setup and indexing](README.md) with the pinned data and semantic index. Use Python 3.12, Chromium and Python Playwright. Run from the repository root.
+
+```sh
+python3 -B -m unittest
+npx --yes @fission-ai/openspec@2.4.1 validate --all --strict
+python3 -B verify_retries.py
+python3 -B evaluate.py
+python3 -B rehearse.py
+```
+
+The last command launches an isolated local chat and writes an ignored trace under outputs/rehearsal-*. It checks the selected source against SQLite. For live evidence, configure OPENROUTER_API_KEY privately and run the following separately. These commands incur charges.
+
+```sh
+python3 -B rehearse.py --image
+python3 -B evaluate.py --judge
+```
+
+## Recording sequence
+
+| Time | Show | Point to make |
+|---|---|---|
+| 0:00–0:40 | [Architecture graph](ARCHITECTURE.md) and profiling decision | Real recipes come from one snapshot. The subset favors low-carb title cues. |
+| 0:40–3:00 | Start python3 -B chat.py and open http://127.0.0.1:8077/ | Use the five messages below. Wait for each response. |
+| 3:00–3:50 | Generate the image after selection and expand the fifth trace | The server verifies the source ID. Explain what the model receives. Export the trace before reloading. |
+| 3:50–4:40 | Show [review_candidates](chat.py) and [search_recipes](recipe_tools.py) | The specialist decides when to expand. Point to the retry in the soup evaluation rather than claiming every search retries. |
+| 4:40–5:50 | Show deterministic probes, the synthetic model judge and the finite verification check | Explain what a failure means and why two replies are judged separately. |
+| 5:50–7:00 | Show [OpenSpec history](openspec/changes), [spending guard](intent.py) and known limitations | Discuss evidence gaps, replay cost, deployment restrictions and next experiments. |
+
+### Five messages
+
+1. **Quiero una cena italiana baja en carbohidratos** — Show three candidates and the nutrition disclaimer.
+2. **¿Cuál de las dos primeras tarda menos?** — Both totals are unknown. The system must avoid naming a winner.
+3. **Tengo menos de media hora, ¿hay algo más rápido?** — Show zero verified matches. No step duration becomes a total.
+4. **Sin límite de tiempo** — Restore the list explicitly, keeping cuisine and diet preferences.
+5. **Me quedo con la segunda** — Confirm source 1105854 and the ingredient and direction lists. The original is English. Translation is a separate paid action requiring permission to send source text. The image button sends culinary tags only.
+
+## Evidence from December 17, 2026
+
+A single Chromium rehearsal at 1280 × 850 on the local MCP application produced the following measurements. These are observations from one run, not a performance guarantee.
+
+| Turn | Browser request time | Retrieval attempts including replay | Provider usage |
+|---|---:|---:|---|
+| 1 | 92 ms | 1 | None |
+| 2 | 54 ms | 1 | None |
+| 3 | 115 ms | 2 | None |
+| 4 | 78 ms | 3 | None |
+| 5 | 5,425 ms | 3 selection + 3 image validation | 14,475 reported tokens, $0.017 |
+
+Turn five included 70 ms for selection and 5,355 ms for the image request. The server measured 5,077 ms for the provider call within that request. The image showed rolled beef and cheese. Appearance cannot validate nutritional suitability.
+
+The three soup probes matched nine reviewed slots, with two, one and two specialist attempts respectively. This is a development set. Isolated Qwen judgments returned 111 for the honest response and 110 for the invented winner. The digits indicate Spanish, comparison and acknowledgment of uncertainty. Together the two calls cost $0.0000418. Joint grading had accepted a fabricated winner after a position swap, so the current protocol uses separate calls. These controls cannot establish general judge reliability.
