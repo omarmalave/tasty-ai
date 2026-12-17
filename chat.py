@@ -57,7 +57,7 @@ ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
             "2": 1, "tercera": 2, "third": 2, "3": 2}
 
 
-PRESET = re.compile(r"preset:(es|en):([01]):([01]):(0|30|31):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)")
+PRESET = re.compile(r"preset:(es|en):([01]):([01]):(0|[1-9][0-9]{0,2}|1000):((?:[a-z]{2,30}(?: [a-z]{2,30}){0,5})?)")
 
 
 def respond(turns, find, spans=None):
@@ -206,11 +206,14 @@ def present(reply):
                                estimated=bool(c.get("estimated"))) for c, t in zip(cards, titles, strict=True)]
         preset = PRESET.fullmatch(reply.get("preset", ""))
         if reply.get("trace"):
-            if preset and preset[4] in ("30", "31"):
+            if preset and preset[4] != "0":
                 reply["text"] = ("Estas opciones encajan en tu tiempo. Los tiempos estimados incluyen la preparación."
                                  if spanish else "These fit your time limit. Estimates include preparation.")
             else:
                 reply["text"] = "Te propongo estas opciones." if spanish else "Here are some ideas."
+        if preset and "vegetarian" in preset[5].split():
+            reply["text"] += (" Clasificación vegetariana estimada según los ingredientes." if spanish
+                              else "Vegetarian classification is inferred from ingredients.")
         if preset and preset[3] == "1":
             reply["text"] += (" La clasificación por carbohidratos es orientativa." if spanish
                               else "Carb classification is approximate.")

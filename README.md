@@ -1,6 +1,6 @@
 # TastyAI
 
-TastyAI is a bilingual recipe chat over 50,000 RecipeNLG records. Refine a search across turns, compare reported total times, select a recipe and explore similar dishes. The low-carb filter uses title cues. The app cannot verify nutritional suitability or compare nutrient amounts.
+TastyAI is a bilingual recipe chat. The hosted build indexes all 2,231,142 RecipeNLG records. The development sample contains 50,000 records. Refine a search across turns, compare reported total times, select a recipe and explore similar dishes. The low-carb filter uses title cues. The app cannot verify nutritional suitability or compare nutrient amounts.
 
 ## Hosted agent workflow
 
@@ -32,7 +32,7 @@ python3 -B recipes.py chicken --italian
 python3 -B recipes.py --italian --low-carb --under 30
 ```
 
-The index keeps low-carb title matches and fills the remaining slots by seeded sampling. Search uses English terms in titles and ingredients. IDs are one-based CSV record positions. Treat matches as candidates. A review flag indicates an ingredient conflict. Time limits exclude unknown totals, so the final query currently returns no rows. The local index stays in outputs/.
+The development index keeps low-carb title matches and fills the remaining slots by seeded sampling. Search uses English terms in titles and ingredients. IDs are one-based CSV record positions. Treat matches as candidates. A review flag indicates an ingredient conflict. Time limits exclude unknown totals, so the final query currently returns no rows. The local index stays in outputs/.
 
 For indexes built before source timing support, rerun the build above and then `OPENBLAS_NUM_THREADS=1 python3 -B semantic.py`. Run `python3 -B recipes.py --under 30` without dietary filters to see three reported totals below the limit.
 
@@ -58,7 +58,7 @@ Run `python3 -B verify_translation.py` with the local index and a configured key
 
 After building the lexical index, install the optional dependencies with `python3 -m pip install -r requirements-semantic.txt`. Run `OPENBLAS_NUM_THREADS=1 python3 -B semantic.py` from the repository root. Rebuild after any change to recipes.db. Select a dish and choose **Similar recipes** or **Recetas similares**. With the chat running, use `CHECK_VECTORS=1 python3 -B verify_chat.py` to verify selection in both languages.
 
-The local model fits [TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) and [latent semantic analysis](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.TruncatedSVD.html) on 12,000 seeded records. It projects batches of 1,024 titles and extracted ingredient names into 128 dimensions. [NumPy](https://pypi.org/project/numpy/2.3.5/) computes cosine scores over normalized vectors. The optional pins reproduce the tested Python 3.12 environment with [scikit-learn 1.8.0](https://pypi.org/project/scikit-learn/1.8.0/). Search excludes the seed and nonpositive scores. Existing SQL constraints and specialist checks still apply. This feature finds related dishes. Free-text search remains lexical.
+The development model fits [TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) and [latent semantic analysis](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.TruncatedSVD.html) on 12,000 seeded records. It projects batches of 1,024 titles and extracted ingredient names into 128 dimensions. [NumPy](https://pypi.org/project/numpy/2.3.5/) computes cosine scores over normalized vectors. The optional pins reproduce the tested Python 3.12 environment with [scikit-learn 1.8.0](https://pypi.org/project/scikit-learn/1.8.0/). Search excludes the seed and nonpositive scores. Existing SQL constraints and specialist checks still apply. This feature finds related dishes. Free-text search remains lexical.
 
 ### Regression checks
 
@@ -114,3 +114,9 @@ After building the index and semantic vectors, run `OPENBLAS_NUM_THREADS=1 pytho
 | Mean across seeds | 27 | 24.38% | 32.72% |
 
 The command checks the snapshot digest and all six stored source fields for each seed and returned ID. It fails on invalid lists, mismatched records or lower overall semantic recall. Pancakes account for 15 of 27 seeds and have a maximum recall of 3/14. These development labels measure title-family recovery. They do not establish dietary suitability, general relevance or superiority over full-text search for free-form prompts.
+
+### Reproduce the full private catalog
+
+Install both requirements files. Run `OPENBLAS_NUM_THREADS=1 python3 -B build_preview.py` to download the pinned source and replace local indexes, or use an existing verified CSV with `OPENBLAS_NUM_THREADS=1 python3 -B -c 'from build_preview import prepare, recipes; prepare(recipes.SOURCE)'`. Keep several GB free during the build. Run `python3 -B -m unittest test_catalog` after indexing.
+
+Try “Busco una cena japonesa vegetariana en menos de 20 minutos”, then select the first option. Minute limits exclude unknown durations. Vegetarian and cuisine filters use text evidence and may misclassify ingredients. They cannot verify allergies. The historical sample evaluations below the development setup describe the smaller index.

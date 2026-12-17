@@ -109,38 +109,73 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
     words = re.findall(r"[^\W_]+", query)
     if query.strip() and not words:
         return []
+    full = db.execute("PRAGMA user_version").fetchone()[0] == 2
     sql = "SELECT r.* FROM recipes r"
     if estimates:
         sql = "SELECT r.*, t.minutes, t.estimated FROM recipes r JOIN timing t ON t.id=r.id"
     params = []
-    if seed is not None:
+    scoped = full and seed is not None and (words or italian or low_carb or under)
+    if scoped:
+        from catalog import similarities
+        from semantic import PACKED, packed
+        if not packed():
+            return []
+        scores = similarities(PACKED, seed)
+        if not len(scores):
+            return []
+        from catalog import title_words
+        original = title_words(db.execute("SELECT title FROM recipes WHERE id=?", (seed,)).fetchone()[0])
+
+        def hybrid(i, title):
+            other = title_words(title)
+            overlap = len(original & other) / max(1, len(original | other))
+            return -(float(scores[i-1]) / 127**2 + 0.65 * overlap)
+
+        db.create_function("hybrid_rank", 2, hybrid, deterministic=True)
+        db.create_function("related", 1, lambda i: int(scores[i-1] > 0), deterministic=True)
+    elif seed is not None:
         from semantic import neighbors
         ranks = {i: rank for rank, i in enumerate(neighbors(seed))}
         db.create_function("similarity_rank", 1, ranks.get, deterministic=True)
+        if full:
+            sql += " JOIN json_each(?) n ON r.id=n.value"
+            params.append(json.dumps(list(ranks)))
+    categories = False
     if words:
         sql += " JOIN terms ON terms.rowid=r.id WHERE terms MATCH ?"
+        if full:
+            from catalog import CUISINES
+            categories = bool(set(words).intersection([*CUISINES, "vegetarian"]))
+            words = ["tag" + w if w in [*CUISINES, "vegetarian"] else w for w in words]
         params.append(" AND ".join(f'"{w}"' for w in words))
     else:
         sql += " WHERE 1"
-    if seed is not None:
+    if seed is not None and not full:
         sql += " AND similarity_rank(r.id) IS NOT NULL"
-    if estimates:
-        sql += """ AND t.cuisine >= ? AND t.diet >= ?
-                   AND (? IS NULL OR t.minutes < ?) ORDER BY r.conflict, """
-        if under and seed is None:
+    if italian:
+        sql += " AND t.cuisine=1" if estimates else " AND r.italian=1"
+    if low_carb:
+        sql += " AND t.diet=1" if estimates else " AND r.low_carb=1"
+    if under is not None:
+        sql += " AND t.minutes < ?" if estimates else " AND r.total_minutes < ?"
+        params.append(under)
+    if scoped:
+        sql += " AND related(r.id)"
+    sql += " ORDER BY r.conflict, "
+    if estimates and seed is None:
+        if under:
             sql += "t.priority, t.minutes, "
-        elif seed is None:
+        else:
             sql += "r.italian DESC, " if italian else ""
             sql += "r.low_carb DESC, " if low_carb else ""
-    else:
-        sql += """ AND r.italian >= ? AND r.low_carb >= ?
-               AND (? IS NULL OR r.total_minutes < ?) ORDER BY r.conflict, """
+            if italian and low_carb:
+                sql += "t.priority, "
     if seed is not None:
-        sql += "similarity_rank(r.id), "
+        sql += "hybrid_rank(r.id,r.title), " if scoped else "similarity_rank(r.id), "
     elif words:
-        sql += "bm25(terms, 5, 1), "
-    diversify = estimates and under is not None
-    cur = db.execute(sql + "r.id LIMIT ?", [*params, italian, low_carb, under, under, limit * 3 if diversify else limit])
+        sql += "bm25(terms, 5, 1, 1), "
+    diversify = estimates and (full or under is not None)
+    cur = db.execute(sql + "r.id LIMIT ?", [*params, limit * (12 if categories else 3) if diversify else limit])
     names = [d[0] for d in cur.description]
     result = []
     seen_titles = set()
@@ -150,6 +185,12 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
             title = item["title"].strip().casefold()
             if title in seen_titles:
                 continue
+        if full:
+            from catalog import meal_candidate, unpack
+            unpack(item)
+            if estimates and categories and not meal_candidate(title, item, "tagvegetarian" in words):
+                continue
+        if diversify:
             seen_titles.add(title)
         for field in ("ingredients", "directions", "ner"):
             item[field] = json.loads(item[field])

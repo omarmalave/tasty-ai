@@ -123,3 +123,7 @@ Treat 7ac729e as the prototype. The original BEON PDF requires non-deterministic
 ## Hosted ready dinners
 
 Verified Spanish suggestions, faster alternatives, inclusive 30-minute refinement, comparison and localized selection with an illustration in Chromium using OpenRouter. Rebuild both indexes when changing timing rules. Timing coverage is partial. Check known boundary cases with test_ready.py.
+
+## Full catalog
+
+Built 2,231,142 private records and 128-dimensional byte vectors. The local build has 26,168 estimates and 126 reported durations. Unknowns remain excluded from minute searches. Chromium with real OpenRouter verified Japanese vegetarian selection under 20 minutes, Spanish details and an image. The Italian flow passed at 390 and 1280 pixels. Keep old pilot evaluation numbers separate.
