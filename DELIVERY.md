@@ -53,3 +53,7 @@ Two paid synthetic Chromium tests preserved numbers and exposed the original. Fi
 ## Local semantic checkpoint
 
 Built 50,000 local vectors with one zero vector. Chromium verified both languages at both widths. Selecting alternatives to 1105854 then the first match opened 1237551 while preserving both title constraints. No paid requests. Next freeze a relevance evaluation independent of title rules and assess specialist performance. Preserve outputs/semantic.npz with its matching database.
+
+## Evaluation checkpoint
+
+The specialist recovered 9 of 9 reviewed soup slots from a 7 of 9 baseline. These are development examples. The judge failed joint grading and passed isolated controls twice. Bounded retry verification covered 511 sequences and caught a scratch mutation. Chromium passed both widths. The ledger records 15 calls totaling $0.0002871 including calibration failures. Next implement a narrow MCP tool boundary and interaction traces. Broader relevance and model quality remain open.
