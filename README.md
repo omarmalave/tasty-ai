@@ -43,7 +43,7 @@ Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and 
 
 Set OPENROUTER_API_KEY in the server environment or private .env file. Before any ingredient message, check the OpenRouter box and type only positive ingredients such as “salmón y brócoli”. For ingredient lookup only the checked message goes to OpenRouter. Consent clears after submission. Suggested buttons, previous messages and recipe records stay local during lookup. The opening message sets the conversation language using keyword cues. Ambiguous inputs default to Spanish. Review the returned keywords. This mode cannot guarantee dietary restrictions or allergen safety.
 
-With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to include one paid request. Leave the flag unset for offline checks. The model is [Qwen3 30B Instruct](https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507). Checked [pricing and structured output availability](https://openrouter.ai/api/v1/models) on 2026-12-17. The local ledger in outputs/ai-budget.db reserves one cent per attempt including failures. Preserve it across runs. This guard covers this workspace only. Do not replicate it across deployments without shared accounting and an upstream spending cap.
+With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to include one paid request. Leave the flag unset for offline checks. The model is [Qwen3 30B Instruct](https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507). Checked [pricing and structured output availability](https://openrouter.ai/api/v1/models) on 2026-12-17. The local ledger in outputs/ai-budget.db reserves one cent per text attempt and ten cents per image attempt including failures. Preserve it across runs. This guard covers this workspace only. Do not replicate it across deployments without shared accounting and an upstream spending cap.
 
 ### Spanish recipe translation
 
@@ -73,3 +73,11 @@ Expand **Turn trace** for each submitted message. Ingredient lookup and optional
 Choose **Export traces** before reloading to download session JSON. The export contains timings, model IDs, token counts, reported USD, statuses and retrieval counts. It omits messages and recipe content. Reload clears browser traces.
 
 Python 3.12 uses the tested [MCP 1.29.0 SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.29.0) and [AnyIO 4.14.2 blocking portal](https://github.com/agronholm/anyio/blob/4.14.2/docs/threads.rst). The SDK can emit a Pydantic settings warning for the unused lifespan field. Check initialization, discovery and real query parity with `python3 -B -m unittest test_recipe_tools`.
+
+### Optional dish image
+
+Select a recipe and click **Generate image with OpenRouter**. The server verifies the source ID and constructs a prompt from a fixed vocabulary of dish and ingredient tags. No source lines, IDs, links or conversation are sent. The route does not promise zero retention. Sparse vocabulary, price changes and provider failures can leave the recipe without an image. Generated illustrations can differ from the food.
+
+The [FLUX.2 Klein 4B endpoint](https://openrouter.ai/api/v1/models/black-forest-labs/flux.2-klein-4b/endpoints) advertised $0.00000341796875 per image output token on 2026-12-17. The app checks the Black Forest Labs route and requests a single square 1K image with no provider fallback. Each of two successful probes cost $0.017. Ten cents is a conservative local reservation, not a provider-enforced price ceiling.
+
+Run `python3 -B verify_image.py --live` for a paid Chromium check using synthetic chicken soup. Repeat with `python3 -B verify_image.py` for a cached offline check. Keep the preview and response in ignored outputs/. The trace export contains only metadata.

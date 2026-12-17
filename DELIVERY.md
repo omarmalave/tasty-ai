@@ -65,3 +65,7 @@ The loopback chat now calls search_recipes through the Python MCP SDK. Three fil
 ## Interaction trace checkpoint
 
 The chat now exports per-turn metadata with replay spans, local and provider timings, and reported token and cost totals. Chromium verified isolated charges, failed translation and reset. A real synthetic translation reported 125 tokens and $0.0000203. The local ledger records 16 calls totaling $0.0003074. Next prioritize opt-in image generation with verified pricing and a separate conservative reservation sized for image costs. Keep access private.
+
+## Image checkpoint
+
+Integrated opt-in images with selection verification and per-turn charges. AkashML routing failed before generation. Two Black Forest Labs calls succeeded, including live mobile Chromium. Ledger reports $0.0343074 total and $0.46 reserved, counting failed attempts. Next address private deploy readiness, shared budget enforcement and session persistence. No service provisioned.
