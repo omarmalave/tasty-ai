@@ -131,3 +131,7 @@ Built 2,231,142 private records and 128-dimensional byte vectors. The local buil
 ## Dinner memory
 
 LangGraph now routes retrieval and specialist review. Preferences support arbitrary supported minute bounds. Explicit liked meals are browser-local and can seed related searches. Verify with verify_memory.py and verify_memory_bounds.py. The private demo still uses a shared login, so browser storage avoids shared server-side memory. No infrastructure change.
+
+## Preference consent
+
+Explicit first-person preferences can be saved separately from the current dinner constraints. The browser prompts before replacing the single saved preset. Run test_preferences.py through unittest and verify_memory.py with the full private index. Broad category-only retrieval prioritizes meal titles.

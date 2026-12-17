@@ -290,6 +290,9 @@ class Handler(BaseHTTPRequestHandler):
                 from agents import run
                 reply = run(turns, self.server.find)
                 spans = reply.pop("spans")
+                from preferences import suggestion
+                if preference := suggestion(turns[-1], reply["language"]):
+                    reply["preferenceSuggestion"] = preference
             else:
                 reply = respond(turns, self.server.find, spans)
         except ValueError:

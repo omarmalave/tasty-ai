@@ -128,3 +128,9 @@ Select a meal and click **I liked this · Save locally**. Start a new chat and e
 The separate key `tastyai.likes.v1` holds the five most recent liked titles, dates, source IDs and normalized replay actions including filters. Each **Forget** deletes one entry. Clearing a preference does not delete a meal or vice versa. Everyone using the same browser profile can access saves. Clear site data to erase both. No cross-device synchronization.
 
 Run `python3 -B verify_memory.py` against the full local catalog and vectors for two-width Chromium verification with synthetic provider responses. Run `python3 -B verify_memory_bounds.py` for bounded time-correction checks.
+
+### Preference suggestions
+
+Try “Soy vegetariana y hoy quiero una cena japonesa en menos de 20 minutos”. The hosted chat uses all three constraints for dinner and offers to remember only the vegetarian preference. Choose **Guardar** to save, **Ahora no** to dismiss, or simply keep chatting. If a saved search already exists, the prompt shows what **Reemplazar** will overwrite. Reuse or forget the preference in the same browser. Liked meals are independent.
+
+The bilingual recognizer covers explicit statements about vegetarian and low-carb diets, supported cuisines and selected foods (chicken, salmon, broccoli, tofu, pasta, quinoa, avocado and spinach). It deliberately skips ambiguous statements, exclusions and allergies. Manual filter saving remains available on ordinary searches.
