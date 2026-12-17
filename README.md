@@ -38,3 +38,9 @@ The index keeps low-carb title matches and fills the remaining slots by seeded s
 After indexing, run `python3 -B chat.py` and visit http://127.0.0.1:8077/. The local Spanish prototype supports suggested queries, comparison, a 30-minute limit and ordinal selection. It displays English source recipes. It cannot certify nutrition, allergens or cooking times. Keep this development server on loopback.
 
 Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and system Chromium to check both viewport sizes against the pinned index.
+
+### Optional ingredient translation
+
+Set OPENROUTER_API_KEY in the server environment or private .env file. In a new chat, check the OpenRouter box and type only positive ingredients such as “salmón y brócoli”. The typed first message goes to OpenRouter. Suggested buttons, follow-ups and recipe records stay local. Review the returned keywords. This mode cannot guarantee dietary restrictions or allergen safety.
+
+With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to include one paid request. Leave the flag unset for offline checks. The model is [Qwen3 30B Instruct](https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507). Checked [pricing and structured output availability](https://openrouter.ai/api/v1/models) on 2026-12-17. The local ledger in outputs/ai-budget.db reserves one cent per attempt including failures. Preserve it across runs. This guard covers this workspace only. Do not replicate it across deployments without shared accounting and an upstream spending cap.
