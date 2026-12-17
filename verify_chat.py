@@ -118,6 +118,15 @@ with sync_playwright() as p:
         last = export_trace(page)[-1]
         assert last["unknownCharges"] == 2 and last["actions"][-1]["status"] == "failed"
         check_neighbors(page, "Recetas similares")
+        page.reload()
+        page.get_by_text("Menos de media hora", exact=True).click()
+        page.get_by_text("¿Cuál de las dos").click()
+        page.get_by_text("la segunda tarda menos", exact=False).wait_for()
+        page.locator("form input").fill("Me quedo con la segunda")
+        page.locator("form input").press("Enter")
+        page.get_by_text("RecipeNLG · #1892466").wait_for()
+        page.locator("article").get_by_text("Total según la fuente · 10 min").wait_for()
+        print(width, "Compared 20 and 10 minute source totals")
         check_accounting(page)
         check_memory(page, browser)
         page.reload()
