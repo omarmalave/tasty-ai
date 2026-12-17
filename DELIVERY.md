@@ -12,7 +12,7 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 
 ### B. Recipe corpus and search
 - [x] In ingestion and search modules, build a reproducible 50,000-record index with IDs, evidence and provenance. Test missing values, duplicate handling and idempotent reloads.
-- [ ] Run real Italian and low-carb queries. Inspect returned IDs against the CSV. Compare retrieval with a lexical baseline. Reject fabricated matches or lower recall on the frozen evaluation set.
+- [x] Run real Italian and low-carb queries. Inspect returned IDs against the CSV. Compare retrieval with a lexical baseline. Reject fabricated matches or lower recall on the frozen evaluation set.
 
 ### C. Conversation and tools
 - [x] In orchestration, MCP and tracing modules, implement session memory, bounded specialist retries and OpenRouter accounting. Test isolation, references, language and cost limits.
@@ -101,3 +101,7 @@ Rendered and decoded the 330-second 1080p film under outputs/beon-y3emwx01/Tasty
 ## Selection verification checkpoint
 
 An unavailable ordinal left a prior similarity seed active. Fixed in 0e6b3b1. The original implementation fails the one-result Dinner → first → second → Similar recipes case. All 11,204 bounded histories now pass, including a sequential fresh-session check. See .agents/skills/verify-tastyai-selection/SKILL.md for scope. The separate retry checker covers 511 patterns. No new provider calls. The original exercise PDF remains unavailable. Keep the existing film private. Next investigate the outstanding lexical baseline comparison in B.
+
+## Alternative retrieval checkpoint
+
+Froze title families before scoring. Production semantic mean recall@3 was 32.72% against 24.38% token Jaccard on 27 seeds. Verified the pinned digest and all 89 unique seed and result rows against the CSV. No ranking changes or provider spend. Next check the outstanding browser performance measurements against available prior evidence. Keep deployment private.
