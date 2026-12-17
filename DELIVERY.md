@@ -61,3 +61,7 @@ The specialist recovered 9 of 9 reviewed soup slots from a 7 of 9 baseline. Thes
 ## MCP checkpoint
 
 The loopback chat now calls search_recipes through the Python MCP SDK. Three filter cases matched direct SQLite results. Chromium verified the open fifth-turn trace and both language flows at both widths. No provider calls. Next consolidate local and provider spans into interaction-level accounting and address replay cost. No deployment yet.
+
+## Interaction trace checkpoint
+
+The chat now exports per-turn metadata with replay spans, local and provider timings, and reported token and cost totals. Chromium verified isolated charges, failed translation and reset. A real synthetic translation reported 125 tokens and $0.0000203. The local ledger records 16 calls totaling $0.0003074. Next prioritize opt-in image generation with verified pricing and a separate conservative reservation sized for image costs. Keep access private.

@@ -14,8 +14,9 @@ form{position:sticky;bottom:0;background:#fbf8ef;padding:20px 0}input{flex:1;min
 .user{margin:26px 0 14px auto;background:#daeacf;padding:10px 18px;border-radius:20px;width:fit-content}
 article{background:white;padding:20px;border-radius:18px;overflow-wrap:anywhere}
 small{color:#596655}li{margin-bottom:8px}
+header{flex-wrap:wrap}header button{font-size:14px;padding:8px 12px}details{overflow-wrap:anywhere}summary{cursor:pointer}
 </style>
-<header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button></header>
+<header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button><button id="export" disabled>Exportar trazas</button></header>
 <main><h1>¿Qué cocinamos hoy?</h1><p>Busca recetas por título o ingrediente. Prueba con una de estas ideas.</p></main>
 <label id="remote"><input type="checkbox" id="ai"> Traducir solo ingredientes con OpenRouter</label>
 <form><input required maxlength="300" aria-label="Mensaje" placeholder="Escribe tu mensaje"><button>Enviar</button></form>
@@ -30,6 +31,80 @@ function add(tag,text,parent=main){
   parent.append(node);
   return node;
 }
+const records=[];
+let pending=0;
+const download=document.querySelector('#export');
+download.onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
+  link.download='tastyai-traces.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+function turnTrace(){
+  const record={turn:records.length+1,actions:[],tokens:0,usd:0,unknownCharges:0,ms:0};
+  records.push(record);
+  const panel=add('details','');
+  panel.hidden=true;
+  function render(){
+    download.disabled=pending>0;
+    panel.hidden=false;
+    panel.replaceChildren();
+    add('summary',localize('Traza del turno','Turn trace')+' '+record.turn+' · '+record.ms+' ms',panel);
+    add('p',record.tokens+' tokens · $'+record.usd.toFixed(7)+localize(' registrados',' recorded'),panel);
+    if(record.unknownCharges){
+      add('p',localize('Costos sin confirmar','Unconfirmed charges')+': '+record.unknownCharges,panel);
+    }
+    for(const a of record.actions){
+      const name={chat:localize('Orquestador','Orchestrator'),ingredients:localize('Ingredientes','Ingredients'),translate:localize('Traducción','Translation')}[a.kind];
+      const failed=a.status==='failed'?localize(' · error',' · failed'):'';
+      add('p',name+' · '+a.ms+' ms'+failed,panel);
+      if(a.provider){
+        const p=a.provider;
+        add('small',`OpenRouter · ${p.model} · ${p.ms} ms · ${p.tokens} tokens · $${p.usd.toFixed(7)}`,panel);
+      }
+      if(a.spans.length)add('p',localize('Especialista','Specialist')+' → MCP search_recipes',panel);
+      for(const span of a.spans){
+        const stage=span.replay?localize('Historial','Replay'):localize('Actual','Current');
+        add('small',stage+' #'+span.turn+' · MCP · '+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
+        add('br','',panel);
+      }
+    }
+  }
+  async function request(kind,body){
+    pending++;
+    download.disabled=true;
+    const start=performance.now();
+    const action={kind,status:'failed',spans:[]};
+    try{
+      const response=await fetch('/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(data.interaction){
+        action.serverMs=data.interaction.ms;
+        action.spans=data.interaction.spans.map(({turn,replay,depth,found,accepted,ms})=>
+          ({turn,replay,depth,found,accepted,ms}));
+      }
+      if(kind!=='chat'){
+        const {model,ms,tokens,usd}=data;
+        if(!Number.isFinite(usd)||!Number.isInteger(tokens))throw Error();
+        action.provider={model,ms,tokens,usd};
+        record.tokens+=tokens;
+        record.usd+=usd;
+      }
+      action.status='ok';
+      return data;
+    }finally{
+      if(kind!=='chat'&&!action.provider)record.unknownCharges++;
+      pending--;
+      action.ms=Math.round(performance.now()-start);
+      record.actions.push(action);
+      record.ms+=action.ms;
+      render();
+    }
+  }
+  return {request,render};
+}
 function renderRecipe(parent,recipe,en){
   add('h2',recipe.title,parent);
   for(const [label,tag,items] of [[en?'Ingredients':'Ingredientes','ul',recipe.ingredients],[en?'Directions':'Preparación','ol',recipe.directions]]){
@@ -38,7 +113,7 @@ function renderRecipe(parent,recipe,en){
     items.forEach(item=>add('li',item,list));
   }
 }
-function offerTranslation(box,original,history,id){
+function offerTranslation(box,original,history,id,run){
   const button=add('button','Enviar esta receta a OpenRouter para traducirla',box);
   original.before(button);
   const status=add('p','',box);
@@ -48,9 +123,7 @@ function offerTranslation(box,original,history,id){
     button.disabled=true;
     status.textContent='Traduciendo…';
     try{
-      const response=await fetch('/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns:history,id})});
-      if(!response.ok)throw Error();
-      const t=await response.json();
+      const t=await run.request('translate',{turns:history,id});
       if(t.recipe.id!==id)throw Error();
       const translated=add('section','',box);
       renderRecipe(translated,t.recipe,false);
@@ -80,12 +153,11 @@ async function ask(message, translate=ai.checked){
   ai.checked=false;
   ai.disabled=true;
   add('p',message).className='user';
+  const run=turnTrace();
   try{
     if(translate){
       try{
-        const provider=await fetch('/ingredients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)});
-        if(!provider.ok)throw Error();
-        const trace=await provider.json();
+        const trace=await run.request('ingredients',message);
         const terms=trace.terms.join(' ');
         const label=turns.length?localize('Búsqueda','Search'):(trace.language==='en'?'Search':'Búsqueda');
         add('small',`${label}: ${terms} · ${trace.model} · ${trace.tokens} tokens · $${trace.usd.toFixed(7)} · ${trace.ms} ms`);
@@ -97,13 +169,13 @@ async function ask(message, translate=ai.checked){
       }
     }
     turns.push(message);
-    const response=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(turns)});
-    if(!response.ok)throw Error();
-    const r=await response.json();
+    const r=await run.request('chat',turns);
     if(turns.length===1)previous.forEach(b=>b.remove());
     const en=r.language==='en';
     if(en){
       document.documentElement.lang='en';
+      download.textContent='Export traces';
+      run.render();
       document.querySelector('header button').textContent='New chat';
       document.querySelector('h1').textContent='What shall we cook today?';
       main.querySelector('p').textContent='Search by title or ingredient.';
@@ -118,17 +190,6 @@ async function ask(message, translate=ai.checked){
       add('hr','');
       if(r.cards.length>=2)choice(en?'Which of the first two is faster?':'¿Cuál de las dos primeras tarda menos?');
       choice(en?'Under 30 minutes':'Menos de media hora');
-    }
-    if(r.interaction){
-      const run=r.interaction;
-      const panel=add('details','');
-      add('summary',localize('Traza del turno','Turn trace')+' '+run.turn+' · '+run.ms+' ms',panel);
-      if(run.spans.length)add('p',en?'Orchestrator → Specialist → MCP search_recipes':'Orquestador → Especialista → MCP search_recipes',panel);
-      for(const span of run.spans){
-        const stage=span.replay?localize('Historial','Replay'):localize('Actual','Current');
-        add('small',stage+' #'+span.turn+' · MCP · '+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
-        add('br','',panel);
-      }
     }
     if(r.trace){
       const detail=add('details','');
@@ -147,7 +208,7 @@ async function ask(message, translate=ai.checked){
       }
       const original=add('section','',box);
       renderRecipe(original,r.recipe,en);
-      if(!en)offerTranslation(box,original,[...turns],r.recipe.id);
+      if(!en)offerTranslation(box,original,[...turns],r.recipe.id,run);
       box.scrollIntoView();
     }
     input.value='';
