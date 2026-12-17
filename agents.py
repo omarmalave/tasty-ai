@@ -44,7 +44,7 @@ def infer(role, data):
 
 
 TIME = re.compile(r"media hora|half an hour|\b(\d{1,3})\s*min")
-TIME_WORDS = set("""quiero necesito busco dame muestra muestrame recetas receta cena comida algo platos plato
+TIME_WORDS = set("""ahora now quiero necesito busco dame muestra muestrame recetas receta cena comida algo platos plato
 opciones opcion que no mas de menos hasta tarden tarde duren dure demoren demore lleve lleven se haga hagan hacer
 hacerse preparar prepararse para en la las una unos un tengo solo dispongo cuento con tiempo media hora
 min minutos maximo como o por favor y cocinar cocinarse tienen ser puede pueden sean sea max
@@ -154,43 +154,48 @@ def run(turns, find, model=None):
         for tag in tags:
             if tag not in ("italian", "low", "30"):
                 (focus if tag.startswith("~") else required).add(tag.removeprefix("~"))
-        attempts = []
-        for attempt in range(3):
-            terms = sorted(required | focus)
+        from langgraph.graph import StateGraph, START, END
+
+        def retrieve(state):
+            nonlocal safe_replay
+            terms = sorted(required | state["focus"])
             if len(terms) > 6 or not all(TERM.fullmatch(t) for t in terms):
                 raise ValueError("Invalid query")
             preset = f"preset:{lang}:{int(italian)}:{int(low)}:{bound}:{' '.join(terms)}"
-            if preset in attempts:
-                if events:
-                    events[-1]["decision"] = "duplicate"
-                break
-            attempts.append(preset)
             safe_replay = [preset]
-            reply = local(safe_replay)
-            cards = reply.get("cards", [])
+            return dict(state, attempts=state["attempts"] + [preset], reply=local(safe_replay))
+
+        def review(state):
+            cards = state["reply"].get("cards", [])
             evidence = [dict(title=c["title"][:100], minutes=c.get("total_minutes"),
                              estimated=bool(c.get("estimated")), ingredients=c.get("ner", [])[:12]) for c in cards]
+            attempts = state["attempts"]
+            current = state["focus"]
             decision, *next_focus = decide("specialist", dict(message=message, searches=attempts,
-                                                             optional_focus=sorted(focus), titles_and_minutes=evidence))
+                                                             optional_focus=sorted(current), titles_and_minutes=evidence))
             if decision not in ("accept", "stop", "retry"):
                 raise ValueError("Invalid review")
+            proposed = {word for word in next_focus if TERM.fullmatch(word)} - required
+            if not cards and (proposed == current or len(proposed) > 2):
+                proposed = set()
+            if decision == "retry":
+                if len(attempts) == 3 or (not cards and not current) or len(proposed) > 2:
+                    decision = "exhausted"
+                elif any(a.split(":")[-1].split() == sorted(required | proposed) for a in attempts):
+                    decision = "duplicate"
             if events:
                 events[-1].update(decision=decision, candidates=len(cards))
-            if decision == "accept" and cards:
-                break
-            if not cards and not focus:
-                if events and decision == "retry":
-                    events[-1]["decision"] = "exhausted"
-                break
-            if decision != "retry" or attempt == 2:
-                break
-            proposed = {word for word in next_focus if TERM.fullmatch(word)} - required
-            if not cards and (not proposed or proposed == focus or len(proposed) > 2):
-                focus = set()
-            elif len(proposed) <= 2:
-                focus = proposed
-            else:
-                break
+            return dict(state, decision=decision, focus=proposed)
+
+        graph = StateGraph(dict)
+        graph.add_node("retrieve", retrieve)
+        graph.add_node("review", review)
+        graph.add_edge(START, "retrieve")
+        graph.add_edge("retrieve", "review")
+        graph.add_conditional_edges("review", lambda s: "retrieve" if s["decision"] == "retry" else END)
+        result = graph.compile().invoke(dict(focus=focus, attempts=[]))
+        reply, decision, attempts = result["reply"], result["decision"], result["attempts"]
+        cards = reply.get("cards", [])
         if decision != "accept" and cards:
             reply = dict(language=lang, text="No encontré una opción adecuada. ¿Qué ingrediente prefieres?"
                          if lang == "es" else "No suitable match. Which ingredient would you prefer?")

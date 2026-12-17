@@ -262,7 +262,9 @@ class Handler(BaseHTTPRequestHandler):
             turns = json.loads(self.rfile.read(n))
             if not self.valid_host():
                 return self.send_error(403)
-            if self.path in ("/translate", "/image"):
+            recall = self.path == "/chat" and isinstance(turns, dict)
+            related = recall and turns.get("related") is True
+            if recall or self.path in ("/translate", "/image"):
                 if not isinstance(turns, dict) or type(turns.get("id")) is not int:
                     raise ValueError
                 expected_id = turns["id"]
@@ -294,6 +296,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         except RetrievalError:
             return self.send_error(503, "Recipe search unavailable")
+        if recall and reply.get("recipe", {}).get("id") != expected_id:
+            return self.send_error(409)
+        if related:
+            if len(turns) >= 19:
+                return self.send_error(400)
+            try:
+                reply = respond([*turns, "similar recipes"], self.server.find, spans)
+            except RetrievalError:
+                return self.send_error(503)
         if self.agent_enabled and self.path in ("/chat", "/agent"):
             try:
                 present(reply)

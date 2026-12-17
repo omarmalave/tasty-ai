@@ -120,3 +120,11 @@ The command checks the snapshot digest and all six stored source fields for each
 Install both requirements files. Run `OPENBLAS_NUM_THREADS=1 python3 -B build_preview.py` to download the pinned source and replace local indexes, or use an existing verified CSV with `OPENBLAS_NUM_THREADS=1 python3 -B -c 'from build_preview import prepare, recipes; prepare(recipes.SOURCE)'`. Keep several GB free during the build. Run `python3 -B -m unittest test_catalog` after indexing.
 
 Try “Busco una cena japonesa vegetariana en menos de 20 minutos”, then select the first option. Minute limits exclude unknown durations. Vegetarian and cuisine filters use text evidence and may misclassify ingredients. They cannot verify allergies. The historical sample evaluations below the development setup describe the smaller index.
+
+### Saved meals in the hosted chat
+
+Select a meal and click **I liked this · Save locally**. Start a new chat and expand **Meals I liked on this browser**. Choose the title to recreate the dish or **More like this** for related suggestions under its original filters. Reopening can trigger fresh translation and illustration calls. No automatic request runs on page load.
+
+The separate key `tastyai.likes.v1` holds the five most recent liked titles, dates, source IDs and normalized replay actions including filters. Each **Forget** deletes one entry. Clearing a preference does not delete a meal or vice versa. Everyone using the same browser profile can access saves. Clear site data to erase both. No cross-device synchronization.
+
+Run `python3 -B verify_memory.py` against the full local catalog and vectors for two-width Chromium verification with synthetic provider responses. Run `python3 -B verify_memory_bounds.py` for bounded time-correction checks.

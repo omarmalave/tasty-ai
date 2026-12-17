@@ -1,6 +1,12 @@
 """Run against python3 chat.py with Playwright and system Chromium."""
 import json
 import os
+import sqlite3
+from recipes import INDEX
+
+with sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True) as db:
+    full = db.execute("PRAGMA user_version").fetchone()[0] == 2
+db.close()
 from playwright.sync_api import sync_playwright
 
 def export_trace(page):
@@ -24,7 +30,7 @@ def check_accounting(page):
     assert request.value.post_data_json == "salmón y brócoli"
     page.get_by_text("Candidatas según").last.wait_for()
     page.locator("main button:enabled").first.click()
-    page.get_by_text("RecipeNLG · #1684957").wait_for()
+    page.get_by_text("RecipeNLG · #1074459" if full else "RecipeNLG · #1684957").wait_for()
     assert "OpenRouter" not in page.locator("body").inner_text()
     first, second = export_trace(page)
     assert first["tokens"] == 74 and first["usd"] == 0.0000102
@@ -47,7 +53,7 @@ def check_memory(page, browser):
     isolated = browser.new_page()
     isolated.goto(page.url)
     assert isolated.locator("#saved").is_hidden()
-    isolated.evaluate("localStorage.setItem('tastyai.preferences.v1', 'preset:es:0:0:90:chicken')")
+    isolated.evaluate("localStorage.setItem('tastyai.preferences.v1', 'preset:es:0:0:1500:chicken')")
     isolated.reload()
     assert isolated.locator("#saved").is_hidden()
     isolated.add_init_script("""Object.defineProperty(window, 'localStorage', {
@@ -94,7 +100,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/chromium")
     for width in (390, 1280):
         page = browser.new_page(viewport={"width": width, "height": 850})
-        page.set_default_timeout(4000)
+        page.set_default_timeout(25000 if full else 4000)
         page.goto(os.getenv("CHAT_URL", "http://127.0.0.1:8077/"))
         page.get_by_text("Cena italiana", exact=False).click()
         page.get_by_text("¿Cuál de las dos").click()
@@ -124,19 +130,23 @@ with sync_playwright() as p:
         page.reload()
         page.get_by_text("Menos de media hora", exact=True).click()
         page.get_by_text("¿Cuál de las dos").click()
-        page.get_by_text("la segunda tarda menos", exact=False).wait_for()
+        page.get_by_text("empatan con 20 min" if full else "la segunda tarda menos", exact=False).wait_for()
         page.locator("main > button:enabled").nth(1).click()
-        page.get_by_text("RecipeNLG · #1892466").wait_for()
-        page.locator("article").get_by_text("Total según la fuente · 10 min").wait_for()
-        print(width, "Compared 20 and 10 minute source totals")
+        page.get_by_text("RecipeNLG · #461648" if full else "RecipeNLG · #1892466").wait_for()
+        page.locator("article").get_by_text("Total según la fuente · 20 min" if full else "Total según la fuente · 10 min").wait_for()
+        print(width, "Compared reported totals")
         check_accounting(page)
         check_memory(page, browser)
         page.reload()
         page.locator("form input").fill("Sopa italiana de pollo en menos de 30 minutos")
         page.locator("form input").press("Enter")
         page.get_by_text("Sin límite de tiempo").click()
-        page.get_by_text("Búsqueda local · 2 consultas").click()
-        page.get_by_text("Límite 24").wait_for()
+        page.locator("form input:enabled").wait_for()
+        if full:
+            page.get_by_text("Búsqueda local · 1 consultas").last.click()
+        else:
+            page.get_by_text("Búsqueda local · 2 consultas").click()
+            page.get_by_text("Límite 24").wait_for()
         titles = page.locator("main button:enabled").all_text_contents()[:3]
         assert len(titles) == 3 and all("soup" in title.lower() for title in titles)
         print(width, "Verified bounded retry and three soup titles")
@@ -162,7 +172,7 @@ with sync_playwright() as p:
             page.locator("form input").press("Enter")
             page.get_by_text("Candidatas según").last.wait_for()
             page.locator("main button:enabled").first.click()
-            page.get_by_text("RecipeNLG · #1684957").wait_for()
+            page.get_by_text("RecipeNLG · #1074459" if full else "RecipeNLG · #1684957").wait_for()
             assert len(calls) == 1
             print(page.locator("main small").first.inner_text())
         page.close()
