@@ -1,0 +1,2 @@
+## Decisions
+The planner maps language and intent to bounded actions. Code owns state. The specialist sees titles and reported durations and may request a different search focus, accept or stop. Every retry keeps hard constraints. Replay the resulting canonical search for selection without repeating inference. Keep the prototype for offline regression and fallback. Use a separate diagnostics view for decisions and usage.
