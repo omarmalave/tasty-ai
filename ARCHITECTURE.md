@@ -9,7 +9,7 @@ This document describes the local application exercised on December 17, 2026. Th
 ```mermaid
 flowchart TD
   UI[Browser] -->|Normalized turns| O[Python orchestrator]
-  UI -->|Optional ingredient message| Q[Qwen via OpenRouter]
+  UI -->|Recognized ingredient list| Q[Qwen via OpenRouter]
   Q -->|English terms| UI
   O -->|Search constraints| S[Candidate reviewer]
   S -->|search_recipes| M[MCP stdio server]
@@ -57,7 +57,7 @@ An explicit save writes one browser-local preset containing language, title filt
 
 | Action | Provider input and output controls |
 |---|---|
-| Ingredient translation | Qwen3 30B Instruct 2507 receives the checked message only. Validate up to six English words. |
+| Ingredient translation | Qwen3 30B Instruct 2507 receives only the recognized ingredient list after prefix removal. Validate up to six English words. |
 | Spanish recipe translation | The same model receives the selected title, ingredients and directions on a zero-retention route. Check numeric expressions and line counts. Preserve the original. These checks cannot guarantee semantic equivalence. |
 | Illustration | FLUX.2 Klein 4B receives a fixed template with allowlisted culinary tags. Verify route pricing and accept an inline raster response. Label it as generated. |
 | Evaluation | Qwen judges synthetic comparison responses independently. Calibration includes a deliberately invented time. |

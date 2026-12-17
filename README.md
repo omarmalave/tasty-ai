@@ -36,9 +36,9 @@ Install the chat dependencies with `python3 -m pip install -r requirements.txt`.
 
 Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and system Chromium to check both viewport sizes against the pinned index.
 
-### Optional ingredient translation
+### Automatic ingredient translation
 
-Set OPENROUTER_API_KEY in the server environment or private .env file. Before any ingredient message, check the OpenRouter box and type only positive ingredients such as “salmón y brócoli”. For ingredient lookup only the checked message goes to OpenRouter. Consent clears after submission. Suggested buttons, previous messages and recipe records stay local during lookup. The opening message sets the conversation language using keyword cues. Ambiguous inputs default to Spanish. Review the returned keywords. This mode cannot guarantee dietary restrictions or allergen safety.
+Set OPENROUTER_API_KEY in the server environment or private .env file. The browser recognizes common Spanish ingredient lists such as “tengo salmón y brócoli” and automatically sends only the ingredient phrase for translation. Recognition uses a limited vocabulary. Buttons, saved searches, prior turns and dietary restrictions stay local during lookup. Model usage appears in the expandable trace. This cannot guarantee dietary or allergy safety.
 
 With the local server running, use `LIVE_INTENT=1 python3 -B verify_chat.py` to include one paid request. Leave the flag unset for offline checks. The model is [Qwen3 30B Instruct](https://openrouter.ai/qwen/qwen3-30b-a3b-instruct-2507). Checked [pricing and structured output availability](https://openrouter.ai/api/v1/models) on 2026-12-17. The local ledger in outputs/ai-budget.db reserves one cent per text attempt and ten cents per image attempt including failures. Preserve it across runs. This guard covers this workspace only. Do not replicate it across deployments without shared accounting and an upstream spending cap.
 
@@ -73,7 +73,7 @@ Python 3.12 uses the tested [MCP 1.29.0 SDK](https://github.com/modelcontextprot
 
 ### Optional dish image
 
-Select a recipe and click **Generate image with OpenRouter**. The server verifies the source ID and constructs a prompt from a fixed vocabulary of dish and ingredient tags. No source lines, IDs, links or conversation are sent. The route does not promise zero retention. Sparse vocabulary, price changes and provider failures can leave the recipe without an image. Generated illustrations can differ from the food.
+Select a recipe and click **Generate image**. The server verifies the source ID and constructs a prompt from a fixed vocabulary of dish and ingredient tags. No source lines, IDs, links or conversation are sent. The route does not promise zero retention. Sparse vocabulary, price changes and provider failures can leave the recipe without an image. Generated illustrations can differ from the food.
 
 The [FLUX.2 Klein 4B endpoint](https://openrouter.ai/api/v1/models/black-forest-labs/flux.2-klein-4b/endpoints) advertised $0.00000341796875 per image output token on 2026-12-17. The app checks the Black Forest Labs route and requests a single square 1K image with no provider fallback. Each of two successful probes cost $0.017. Ten cents is a conservative local reservation, not a provider-enforced price ceiling.
 

@@ -20,7 +20,7 @@ def verify():
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.get_by_text("Pollo", exact=True).click()
                 page.get_by_text("1. Chicken soup").click()
-                page.get_by_text("Enviar esta receta").click()
+                page.get_by_text("Traducir receta").click()
                 page.get_by_text("Traducción automática").wait_for(timeout=22000)
                 assert "pollo" in page.locator("article h2").first.inner_text().lower()
                 assert "20" in page.locator("article ol").first.inner_text()

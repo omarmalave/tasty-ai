@@ -17,12 +17,15 @@ def check_accounting(page):
     page.route("**/ingredients", lambda route: route.fulfill(json=dict(
         language="es", terms=["salmon", "broccoli"], tokens=74, usd=0.0000102,
         model="fixture", ms=150)))
-    page.locator("#ai").check()
-    page.locator("form input").fill("salmón y brócoli")
-    page.locator("form input").press("Enter")
-    page.get_by_text("Búsqueda: salmon broccoli").wait_for()
+    assert not page.locator("input[type=checkbox]").count()
+    page.locator("form input").fill("Tengo salmón y brócoli")
+    with page.expect_request("**/ingredients") as request:
+        page.locator("form input").press("Enter")
+    assert request.value.post_data_json == "salmón y brócoli"
+    page.get_by_text("Candidatas según").last.wait_for()
     page.locator("main button:enabled").first.click()
     page.get_by_text("RecipeNLG · #1684957").wait_for()
+    assert "OpenRouter" not in page.locator("body").inner_text()
     first, second = export_trace(page)
     assert first["tokens"] == 74 and first["usd"] == 0.0000102
     assert second["tokens"] == second["usd"] == 0
@@ -59,10 +62,9 @@ def check_memory(page, browser):
     page.get_by_text("New chat", exact=True).click()
     page.locator("#resume").wait_for()
     assert calls == ["chat"]
-    page.locator("#ai").check()
     page.locator("#resume").click()
     page.get_by_text("Which of the first two").wait_for()
-    assert not page.locator("#ai").is_checked()
+    assert not page.locator("input[type=checkbox]").count()
     page.locator("main > button:enabled").nth(1).click()
     page.get_by_text("RecipeNLG · #1105854").wait_for()
     assert calls == ["chat"] * 3
@@ -112,7 +114,7 @@ with sync_playwright() as p:
         page.get_by_text("Imagen no disponible").wait_for()
         assert page.locator("article ol li").count()
         page.route("**/translate", lambda route: route.fulfill(status=422))
-        page.get_by_text("Enviar esta receta").click()
+        page.get_by_text("Traducir receta").click()
         page.get_by_text("Conservamos la receta").wait_for()
         assert page.locator("article section").is_visible()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -156,13 +158,12 @@ with sync_playwright() as p:
             page.locator("form input").fill("Cena")
             page.locator("form input").press("Enter")
             page.get_by_text("Candidatas según").wait_for()
-            page.locator("#ai").check()
             page.locator("form input").fill("salmón y brócoli")
             page.locator("form input").press("Enter")
-            page.get_by_text("Búsqueda: salmon broccoli").wait_for()
+            page.get_by_text("Candidatas según").last.wait_for()
             page.locator("main button:enabled").first.click()
             page.get_by_text("RecipeNLG · #1684957").wait_for()
-            assert len(calls) == 1 and not page.locator("#ai").is_checked()
+            assert len(calls) == 1
             print(page.locator("main small").first.inner_text())
         page.close()
     browser.close()
