@@ -32,3 +32,9 @@ python3 -B recipes.py --italian --low-carb --under 30
 ```
 
 The index keeps low-carb title matches and fills the remaining slots by seeded sampling. Search uses English terms in titles and ingredients. IDs are one-based CSV record positions. Treat matches as candidates. A review flag indicates an ingredient conflict. Time limits exclude unknown totals, so the final query currently returns no rows. The local index stays in outputs/.
+
+## Local chat
+
+After indexing, run `python3 -B chat.py` and visit http://127.0.0.1:8077/. The local Spanish prototype supports suggested queries, comparison, a 30-minute limit and ordinal selection. It displays English source recipes. It cannot certify nutrition, allergens or cooking times. Keep this development server on loopback.
+
+Run `python3 -B verify_chat.py` in a second terminal with Python Playwright and system Chromium to check both viewport sizes against the pinned index.

@@ -29,3 +29,7 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 - [ ] Check the original BEON rubric if available. Deliver a private review link, separate architecture document, spec history and 5–10 minute demo with 4–5 turns, traces, evaluations and code.
 
 Use deployment secrets for OPENROUTER_API_KEY. Request hosting access only if needed. Ask Omar before any extra expense or public release.
+
+## Local chat checkpoint
+
+Chromium at widths 390 and 1280 selected source 1105854 after comparison, empty time refinement and explicit time reset. Next replace the narrow Spanish parser with structured intent handling and source-grounded translation. Add specialist evaluation, time evidence, semantic retrieval and traces. This loopback prototype must stay private.
