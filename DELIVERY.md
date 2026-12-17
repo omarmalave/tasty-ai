@@ -23,9 +23,9 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 - [x] Record first render and interaction timings on the same device before and after changes. Investigate repeatable regressions over 20% before merging.
 
 ### E. Integrated verification and submission
-- [ ] Connect image generation, run deterministic and model-judge evaluations, and capture real latency, tokens, cost and orchestration traces. Compare against C and D and rerun regressions.
+- [x] Connect image generation, run deterministic and model-judge evaluations, and capture real latency, tokens, cost and orchestration traces. Compare against C and D and rerun regressions.
 - [x] Use Poteto verification and formal verification skills once behavior stabilizes. Check the latest-list selection rule, isolation and bounded retries. Document assumptions, counterexamples and proof limits.
-- [ ] In Spanish request Italian low-carb dinner, compare the first two, refine to under 30 minutes and select the second from the latest list. Check source-backed ingredients, directions and image. If timing is unknown, disclose it and offer an explicit choice. Exercise a supported positive case separately.
+- [x] In Spanish request Italian low-carb dinner, compare the first two, refine to under 30 minutes and select the second from the latest list. Check source-backed ingredients, directions and image. If timing is unknown, disclose it and offer an explicit choice. Exercise a supported positive case separately.
 - [ ] Check the original BEON rubric if available. Deliver a private review link, separate architecture document, spec history and 5–10 minute demo with 4–5 turns, traces, evaluations and code.
 
 Use deployment secrets for OPENROUTER_API_KEY. Request hosting access only if needed. Ask Omar before any extra expense or public release.
@@ -109,3 +109,9 @@ Froze title families before scoring. Production semantic mean recall@3 was 32.72
 ## Browser performance checkpoint
 
 Measured the prior chat at 63d3bbc and the current chat at 9d21dd5 on the same host. See DEMO.md for both viewport tables and limitations. The largest median increase was 9.7% on desktop comparison. No 20% review trigger or provider spend. No UI tuning indicated. Keep existing media private. Next reconcile the remaining integration checklist against stored live evidence before deciding whether further work is needed.
+
+## Integrated review checkpoint
+
+The offline and archived live five-turn traces both passed verify_trace. Both replayed 1, 1, 2, 3 and 3 MCP calls for the chat actions. The live image added three validation spans and $0.017 on turn five. Current offline Chromium selected #1105854 and matched the SQLite ingredient and instruction lists. Both widths also selected #1892466 after comparing known totals. Cached illustration success and offline provider failure both passed. The historical Qwen controls and live costs are documented in DEMO.md. No new provider calls.
+
+The local ledger has 22 reservations totaling $0.58. Twenty-one calls report $0.0513492 combined. One ten-cent reservation has no reported charge. Keep it reserved. The private repository and 330-second film are ready for owner review. The original assignment PDF was unavailable. Do not grant external access or publish without permission and source rights clearance. With no new requirements or evidence, avoid repeating paid runs or modifying the verified build.
