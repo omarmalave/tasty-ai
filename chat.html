@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-paid="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TastyAI · Cocina</title>
@@ -29,6 +29,8 @@ article img{display:block;width:100%;max-height:440px;object-fit:contain;border-
 <script>
 const main=document.querySelector('main'), form=document.querySelector('form'), input=form.querySelector('input');
 const ai=document.querySelector('#ai'), remote=document.querySelector('#remote');
+const paid=document.documentElement.dataset.paid==='yes';
+remote.hidden=!paid;
 const turns=[];
 const localize=(es,en)=>document.documentElement.lang==='en'?en:es;
 function add(tag,text,parent=main){
@@ -228,7 +230,7 @@ function choice(label,message=label){
 choice('Cena italiana baja en carbohidratos');
 choice('Pollo'); choice('Sopa');
 form.onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
-async function ask(message, translate=ai.checked, display=message){
+async function ask(message, translate=paid && ai.checked, display=message){
   if(!message || input.disabled)return;
   if(turns.length>=20){add('p',localize('Inicia otra charla para continuar.','Start a new chat to continue.'));return}
   input.disabled=true;
@@ -297,10 +299,10 @@ async function ask(message, translate=ai.checked, display=message){
         const more=add('button',en?'Similar recipes':'Recetas similares',box);
         more.onclick=()=>ask(more.textContent,false);
       }
-      offerImage(box,[...turns],r.recipe,run);
+      if(paid)offerImage(box,[...turns],r.recipe,run);
       const original=add('section','',box);
       renderRecipe(original,r.recipe,en);
-      if(!en)offerTranslation(box,original,[...turns],r.recipe.id,run);
+      if(paid && !en)offerTranslation(box,original,[...turns],r.recipe.id,run);
       box.scrollIntoView();
     }
     input.value='';
