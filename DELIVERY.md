@@ -24,7 +24,7 @@ Local work IDs below identify planned PRs. A starts from main. B follows A. C an
 
 ### E. Integrated verification and submission
 - [ ] Connect image generation, run deterministic and model-judge evaluations, and capture real latency, tokens, cost and orchestration traces. Compare against C and D and rerun regressions.
-- [ ] Use Poteto verification and formal verification skills once behavior stabilizes. Check the latest-list selection rule, isolation and bounded retries. Document assumptions, counterexamples and proof limits.
+- [x] Use Poteto verification and formal verification skills once behavior stabilizes. Check the latest-list selection rule, isolation and bounded retries. Document assumptions, counterexamples and proof limits.
 - [ ] In Spanish request Italian low-carb dinner, compare the first two, refine to under 30 minutes and select the second from the latest list. Check source-backed ingredients, directions and image. If timing is unknown, disclose it and offer an explicit choice. Exercise a supported positive case separately.
 - [ ] Check the original BEON rubric if available. Deliver a private review link, separate architecture document, spec history and 5–10 minute demo with 4–5 turns, traces, evaluations and code.
 
@@ -97,3 +97,7 @@ Reproduced disabled choices after comparison. Chromium now opens #1892466 by cli
 ## Full private review checkpoint
 
 Rendered and decoded the 330-second 1080p film under outputs/beon-y3emwx01/TastyAI.mp4. Inspected all 22 scenes. The current offline rehearsal and deterministic checks accompany separately labeled historical FLUX and Qwen evidence. No new spend. See DEMO.md for reproduction. The original assignment PDF, distribution rights and explicit release approval remain outstanding. Avoid re-rendering unchanged evidence.
+
+## Selection verification checkpoint
+
+An unavailable ordinal left a prior similarity seed active. Fixed in 0e6b3b1. The original implementation fails the one-result Dinner → first → second → Similar recipes case. All 11,204 bounded histories now pass, including a sequential fresh-session check. See .agents/skills/verify-tastyai-selection/SKILL.md for scope. The separate retry checker covers 511 patterns. No new provider calls. The original exercise PDF remains unavailable. Keep the existing film private. Next investigate the outstanding lexical baseline comparison in B.
