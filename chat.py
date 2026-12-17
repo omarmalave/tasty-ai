@@ -8,7 +8,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from intent import lookup
+from intent import lookup, localize_recipe
 from recipes import INDEX, search
 
 
@@ -127,16 +127,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send(Path(__file__).with_name("chat.html").read_bytes(), "text/html")
 
     def do_POST(self):
-        if self.path not in ("/chat", "/ingredients") or self.headers.get_content_type() != "application/json":
+        if self.path not in ("/chat", "/ingredients", "/translate") or self.headers.get_content_type() != "application/json":
             return self.send_error(400)
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 24000:
                 raise ValueError
             turns = json.loads(self.rfile.read(n))
+            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+                return self.send_error(403)
+            if self.path == "/translate":
+                if not isinstance(turns, dict) or type(turns.get("id")) is not int:
+                    raise ValueError
+                expected_id = turns["id"]
+                turns = turns.get("turns")
             if self.path == "/ingredients":
-                if self.headers.get("Host") != self.server.server_address[0] + ":" + str(self.server.server_port):
-                    return self.send_error(403)
                 try:
                     result = lookup(turns)
                     result['language'] = language(turns)
@@ -150,6 +155,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
             reply = respond(turns, lambda q, **kw: search(db, q, **kw))
+        if self.path == "/translate":
+            if reply.get("recipe", {}).get("id") != expected_id or reply["language"] != "es":
+                return self.send_error(400)
+            try:
+                reply = localize_recipe(reply["recipe"])
+            except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
+                return self.send_error(422)
         self.send(json.dumps(reply).encode(), "application/json")
 
 
