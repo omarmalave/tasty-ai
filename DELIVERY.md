@@ -89,3 +89,7 @@ Reviewed all eight extracted totals and rebuilt the local index and vectors. Chr
 ## Private walkthrough checkpoint
 
 Recorded and inspected all nine scenes of the 45-second offline MP4 (see DEMO.md). Verified both comparison outcomes, zero spend and rejection of mixed recording and illustration flags. The video stays outside Git. Next audit the demo against the original BEON rubric if available. Keep release on hold.
+
+## Comparison selection checkpoint
+
+Reproduced disabled choices after comparison. Chromium now opens #1892466 by click at both widths. The offline five-turn flow still selects #1105854. No spend. The handoff summarizes the original PDF, which remains unavailable locally. The 45-second clip predates this fix and covers chat only. Next assemble the 5–10 minute private walkthrough outlined in DEMO.md with actual trace, judge and deterministic evidence, architecture and code. Keep release on hold.

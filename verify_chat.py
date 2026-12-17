@@ -97,6 +97,7 @@ with sync_playwright() as p:
         page.get_by_text("Cena italiana", exact=False).click()
         page.get_by_text("¿Cuál de las dos").click()
         page.get_by_text("No puedo determinar").wait_for()
+        assert page.locator("main > button:enabled").count() == 4
         for msg in ("Menos de media hora", "Sin límite de tiempo", "Me quedo con la segunda"):
             page.locator("form input").fill(msg)
             page.locator("form input").press("Enter")
@@ -122,8 +123,7 @@ with sync_playwright() as p:
         page.get_by_text("Menos de media hora", exact=True).click()
         page.get_by_text("¿Cuál de las dos").click()
         page.get_by_text("la segunda tarda menos", exact=False).wait_for()
-        page.locator("form input").fill("Me quedo con la segunda")
-        page.locator("form input").press("Enter")
+        page.locator("main > button:enabled").nth(1).click()
         page.get_by_text("RecipeNLG · #1892466").wait_for()
         page.locator("article").get_by_text("Total según la fuente · 10 min").wait_for()
         print(width, "Compared 20 and 10 minute source totals")
