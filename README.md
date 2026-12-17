@@ -87,13 +87,13 @@ The key `tastyai.preferences.v1` contains the session language, Italian and low-
 
 ### Protected preview profile
 
-The [Render Blueprint](render.yaml) is an unprovisioned template. A [web service](https://render.com/docs/web-services) has a public hostname even with authentication. Obtain approval for that exposure and confirm display rights before provisioning. A [private service](https://render.com/docs/private-services) is reachable only over Render's private network.
+The [Render Blueprint](render.yaml) describes the free service configuration. A [web service](https://render.com/docs/web-services) has a public hostname even with authentication. Obtain approval for that exposure and confirm display rights before provisioning. A [private service](https://render.com/docs/private-services) is reachable only over Render's private network.
 
 The template requests a free Python web service with automatic code deploys off. It generates PREVIEW_PASSWORD. The review username is demo. Use only behind Render TLS and keep credentials in the dashboard. The server accepts the assigned RENDER_EXTERNAL_HOSTNAME and same-origin chat submissions. Close the private browsing session to clear cached HTTP credentials. The anonymous /health response contains no application data.
 
-The build downloads the pinned 2.29 GB CSV to temporary storage, verifies SHA-256 and constructs local SQLite and semantic indexes. Check build resources and free usage allowances before applying. The derived artifacts contain recipe data. Do not publish them. No Render API key or OpenRouter secret belongs in this profile. Provider routes are denied because [free storage](https://render.com/docs/free) cannot preserve the spending ledger across restarts.
+The build downloads the pinned 2.29 GB CSV to temporary storage, verifies SHA-256 and constructs local SQLite and semantic indexes. Check build resources and free usage allowances before applying. The derived artifacts contain recipe data. Do not publish them. Set OPENROUTER_API_KEY only in the Render environment to enable optional ingredient translation, recipe translation and illustrations. Remove it to disable these routes. Never add a Render API token to the service.
 
-Run `python3 -B -m unittest test_preview` and `python3 -B verify_preview.py` after indexing. The second command needs OpenSSL, Playwright and Chromium. It maps a test hostname to a loopback TLS server with an ephemeral certificate and password. This verifies application behavior only. Render build limits, proxy behavior and external access remain untested.
+Run `python3 -B -m unittest test_preview` and `python3 -B verify_preview.py` after indexing. The second command needs OpenSSL, Playwright and Chromium. It maps a test hostname to a loopback TLS server with an ephemeral certificate and password. This verifies application behavior only.
 
 ### Similar recipe benchmark
 

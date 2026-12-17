@@ -56,7 +56,17 @@ def complete(message, instruction, field, max_tokens):
     return json.loads(content)[field], data["usage"]["total_tokens"], data["usage"]["cost"]
 
 
+def check_usage(cents):
+    request = Request("https://openrouter.ai/api/v1/key", headers={"Authorization": "Bearer " + key()})
+    with urlopen(request, timeout=8) as response:
+        usage = json.load(response)["data"]["usage"]
+    if type(usage) not in (int, float) or not 0 <= usage <= 24 - cents / 100:
+        raise ValueError("Provider usage unavailable or over budget")
+
+
 def metered(message, path, send, cap=2500, *, cents=1, model=MODEL):
+    if path == LEDGER:
+        check_usage(cents)
     path.parent.mkdir(exist_ok=True)
     with closing(sqlite3.connect(path)) as db:
         db.execute("CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY, tokens INTEGER, usd REAL)")

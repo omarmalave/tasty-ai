@@ -47,5 +47,31 @@ class PreviewTests(unittest.TestCase):
                 http.find.assert_not_called()
                 self.assertEqual(request("/chat")[0], 200)
                 http.find.assert_called_once()
+                handler.paid_enabled = True
+                for path in ("/translate", "/image", "/ingredients"):
+                    self.assertEqual(request(path, "wrong")[0], 401)
+                    self.assertEqual(request(path, origin="https://elsewhere.example")[0], 403)
+                    self.assertEqual(request(path)[0], 422 if path == "/ingredients" else 400)
             finally:
                 http.shutdown()
+
+    def test_opt_in(self):
+        handler = configure("demo.onrender.com", secrets.token_hex(), enable_ai=True)
+        self.assertTrue(handler.paid_enabled)
+
+    def test_usage(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        import intent
+        with patch("intent.key", return_value="test"), patch("intent.urlopen") as fetch:
+            for usage in (None, "0", False, -1, 23.91, 25):
+                fetch.return_value = BytesIO(json.dumps({"data": {"usage": usage}}).encode())
+                with self.assertRaises(ValueError):
+                    intent.check_usage(10)
+            fetch.return_value = BytesIO(b'{"data":{"usage":23.91}}')
+            intent.check_usage(1)
+            fetch.side_effect = TimeoutError()
+            send = Mock()
+            with self.assertRaises(TimeoutError):
+                intent.lookup("pollo", send=send)
+            send.assert_not_called()
