@@ -1,0 +1,1 @@
+- [x] 1.1 Check listener ordering and cleanup on failed startup.

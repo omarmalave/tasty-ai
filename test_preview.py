@@ -75,3 +75,26 @@ class PreviewTests(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 intent.lookup("pollo", send=send)
             send.assert_not_called()
+
+
+class StartupTests(unittest.TestCase):
+    def test_port_bound_before_mcp_and_released_on_failure(self):
+        from socket import create_connection
+        from unittest.mock import patch
+        from chat import application
+
+        servers = []
+
+        def bind(*args):
+            servers.append(HTTPServer(*args))
+            return servers[0]
+
+        def unavailable():
+            with create_connection(servers[0].server_address, timeout=1):
+                raise RuntimeError("MCP unavailable")
+
+        with patch("chat.HTTPServer", bind), patch("recipe_tools.connect", unavailable):
+            with self.assertRaisesRegex(RuntimeError, "MCP unavailable"):
+                with application(0):
+                    self.fail("Application became ready without MCP")
+        self.assertEqual(servers[0].fileno(), -1)
