@@ -81,30 +81,40 @@ def unpack(item):
     item.update(ingredients=raw, directions=steps, link=link, source=source, ner=ner)
 
 
-def vectors(index, output):
-    """One signed byte per latent dimension, addressed by one-based source ID."""
+def vector_text(row):
+    name, payload = row
+    ner = json.loads(zlib.decompress(payload))[-1]
+    return f"{name} {name} " + " ".join(json.loads(ner))
+
+
+def fit_projection(db, output):
     import numpy as np
     from sklearn.decomposition import TruncatedSVD
     from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.preprocessing import normalize
 
-    def text(row):
-        name, payload = row
-        ner = json.loads(zlib.decompress(payload))[-1]
-        return f"{name} {name} " + " ".join(json.loads(ner))
+    size = db.execute('SELECT count(*) FROM recipes').fetchone()[0]
+    sample = np.random.default_rng(42).choice(size, min(size, 40000), replace=False)
+    sql = 'SELECT title,payload FROM recipes'
+    tfidf = TfidfVectorizer(min_df=6, max_df=.7, dtype=np.float32)
+    svd = TruncatedSVD(n_components=128, random_state=42)
+    svd.fit(tfidf.fit_transform(vector_text(db.execute(sql+' WHERE id=?', (int(i)+1,)).fetchone())
+                               for i in sorted(sample)))
+    np.savez(output, words=tfidf.get_feature_names_out().astype(str), idf=tfidf.idf_,
+             axes=svd.components_)
+    return tfidf, svd
+
+
+def vectors(index, output):
+    """One signed byte per latent dimension, addressed by one-based source ID."""
+    import numpy as np
+    from sklearn.preprocessing import normalize
 
     temp = output.with_suffix('.tmp')
     with closing(sqlite3.connect(index)) as db, temp.open('wb') as stream:
-        size = db.execute('SELECT count(*) FROM recipes').fetchone()[0]
-        sample = np.random.default_rng(42).choice(size, min(size, 40000), replace=False)
-        sql = 'SELECT title,payload FROM recipes'
-        tfidf = TfidfVectorizer(min_df=6, max_df=.7, dtype=np.float32)
-        svd = TruncatedSVD(n_components=128, random_state=42)
-        svd.fit(tfidf.fit_transform(text(db.execute(sql+' WHERE id=?', (int(i)+1,)).fetchone())
-                                   for i in sorted(sample)))
-        records = db.execute(sql + ' ORDER BY id')
+        tfidf, svd = fit_projection(db, output.with_suffix('.npz'))
+        records = db.execute('SELECT title,payload FROM recipes ORDER BY id')
         while batch := records.fetchmany(2048):
-            features = tfidf.transform(map(text, batch))
+            features = tfidf.transform(map(vector_text, batch))
             block = normalize(svd.transform(features))
             np.rint(block * 127).astype(np.int8).tofile(stream)
     temp.replace(output)

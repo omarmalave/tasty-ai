@@ -33,6 +33,9 @@ def review_candidates(find, query, **filters):
         eligible = [hit for hit in hits if eligible_dish(hit, query)]
         trace.append(dict(depth=depth, found=len(hits), accepted=len(eligible),
                           ms=round((time.perf_counter() - start) * 1000, 2)))
+        engine = getattr(find, "engine", None)
+        if engine in ("sqlite", "qdrant", "local"):
+            trace[-1]["engine"] = engine
         if len(eligible) >= 3 or len(hits) < depth:
             break
     return eligible[:3], trace
@@ -186,6 +189,7 @@ def application(port=8077, *, host="127.0.0.1", handler=None):
                 raise RetrievalError from error
             if result.isError or not result.structuredContent:
                 raise RetrievalError("Recipe tool failed")
+            find.engine = result.structuredContent.get("engine")
             return result.structuredContent["recipes"]
 
         http.find = find

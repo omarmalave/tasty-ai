@@ -305,7 +305,7 @@ function turnTrace(memory){
       if(!agent && a.spans.length)add('p',localize('Especialista','Specialist')+' → MCP search_recipes',panel);
       for(const span of a.spans){
         const stage=span.replay?localize('Historial','Replay'):localize('Actual','Current');
-        add('small',stage+' #'+span.turn+' · MCP · '+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
+        add('small',stage+' #'+span.turn+' · MCP · '+(span.engine==='qdrant'?'Qdrant · ':span.engine==='local'?'Local · ':'')+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
         add('br','',panel);
       }
     }
@@ -321,8 +321,8 @@ function turnTrace(memory){
       const data=await response.json();
       if(data.interaction){
         action.serverMs=data.interaction.ms;
-        action.spans=data.interaction.spans.map(({turn,replay,depth,found,accepted,ms})=>
-          ({turn,replay,depth,found,accepted,ms}));
+        action.spans=data.interaction.spans.map(({turn,replay,depth,found,accepted,ms,engine})=>
+          ({turn,replay,depth,found,accepted,ms,engine}));
       }
       if(kind==='agent'||(kind==='chat' && data.calls)){
         action.calls=data.calls;
