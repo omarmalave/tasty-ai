@@ -1,0 +1,4 @@
+- [ ] Compare equivalent rows and check missing durations with python3 -B -m unittest test_ready test_catalog.
+- [ ] Check strict relative limits and identity with python3 -B -m unittest test_agents test_sessions.
+- [ ] Run verify_qdrant.py and verify_agents.py against the rebuilt index and inspect both browser widths.
+- [ ] Validate consolidated specs with openspec validate --all --strict and check documentation links.
