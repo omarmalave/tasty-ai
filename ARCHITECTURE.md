@@ -54,6 +54,12 @@ LangGraph tracks attempts within one search. A persistent checkpoint keyed to th
 
 Saves belong to a browser profile and origin. Shared profiles share memories. To resume a conversation across devices, the server would need to authenticate each diner and check ownership of the conversation before loading its checkpoint.
 
+## Development approach and challenges
+
+We used spec-driven development with [OpenSpec](openspec/changes). For example, when a diner asks for an Italian chicken dinner and then requests fewer carbs, the next search must retain both chicken and Italian cuisine. The [refinement scenario](openspec/changes/conversation-traces/specs/conversation/spec.md) also requires the reply to stay in English. [Regression tests](test_sessions.py) exercise that behavior with deliberately incorrect planner output. [Browser evaluations](evaluate_sessions.py) check the selected recipe ID against the displayed order and use a model judge to assess the conversation.
+
+Two issues shaped the data pipeline. Duplicate titles crowded out alternatives, and a duration in a recipe often described just one step. We deduplicate the shortlist and exclude unknown durations from time-limited searches. During translation, a fluent answer could still change a quantity. We check numbers before display and allow one retry to bound the cost of a failed translation.
+
 ## Catalog and ranking
 
 [Profiling](PROFILING.md) exposed duplicates, ambiguous quantities and many instructions that mention only one cooking step. A 50,000-row development sample helped test retrieval before the [full build](catalog.py). The build verifies the source digest and schema, parses lists, compresses the original fields and assigns each record a one-based CSV ordinal. Keeping the original fields makes an audit possible.
@@ -66,10 +72,12 @@ Initial searches use SQLite FTS5 over titles, ingredients and inferred tags. Bro
 
 ## Models, costs and failure handling
 
-OpenRouter routes planning, review, Spanish translation and evaluation to `qwen/qwen3-30b-a3b-instruct-2507`. The intended conversation languages are English and Spanish. Common words in the opening message anchor the language. The planner resolves ambiguous openings, and the search preset carries the language across turns. Spanish recipes are translated before display. The server checks line counts and numeric expressions, retries altered quantities once and blocks invalid output. These checks cannot guarantee equivalent meaning.
+OpenRouter routes planning, review, Spanish translation and evaluation to `qwen/qwen3-30b-a3b-instruct-2507`. The planner supports English and Spanish. A request in another language may receive a reply in either supported language. Common words in the opening message anchor the language. The planner resolves ambiguous openings, and the search preset carries the language across turns. Spanish recipes are translated before display. The server checks line counts and numeric expressions, retries altered quantities once and blocks invalid output. These checks cannot guarantee equivalent meaning.
 
 `black-forest-labs/flux.2-klein-4b` receives a prompt built from culinary tags. The interface renders the recipe while the image loads. A failed image request leaves the instructions available.
 
 A local SQLite ledger reserves one cent per text request and ten cents per illustration attempt under a $25 cap. Failed requests retain reservations. Provider-reported costs can differ from reservations. Separate instances and ephemeral files cannot enforce a shared lifetime cap.
 
-[Browser traces](chat.html) record request durations, model decisions, retrieval counts, tokens and reported costs. Elapsed request time already includes nested server and model calls. Export excludes messages, recipe contents, credentials and image bytes. See [verification commands](DELIVERY.md#verify-changes) for regression checks and judge calibration.
+We built [Activity](chat.html) into the chat so a diner can inspect a turn without sending a copy of the trace to another service. Traces live in the tab and disappear on reload unless exported. Investigating patterns across sessions would require collecting those exports or adding a central trace store.
+
+Each trace records request durations, model decisions, retrieval counts, tokens and reported costs. Elapsed request time already includes nested server and model calls. The JSON export excludes messages, recipe contents, credentials and image bytes. See [verification commands](DELIVERY.md#verify-changes) for regression checks and judge calibration.
