@@ -1,0 +1,1 @@
+- [x] 1.1 Verify the selective probe on both indexes and exercise the preview server.

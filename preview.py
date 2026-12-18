@@ -62,6 +62,7 @@ if __name__ == "__main__":
     handler = configure(os.getenv("RENDER_EXTERNAL_HOSTNAME", ""), os.getenv("PREVIEW_PASSWORD", ""),
                         enable_ai=bool(os.getenv("OPENROUTER_API_KEY")))
     with application(int(os.getenv("PORT", "10000")), host="0.0.0.0", handler=handler) as http:
-        if not http.find("chicken", limit=1):
+        # Probe the pinned index with a rare term to bound cold FTS ranking work.
+        if not http.find("ribollita", limit=1):
             raise RuntimeError("Recipe index unavailable")
         http.serve_forever()
