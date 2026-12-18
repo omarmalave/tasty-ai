@@ -14,7 +14,7 @@ In the hosted chat, the assistant opens the selected recipe with ingredients, st
 
 ## What the recommendations mean
 
-TastyAI searches 2,231,142 RecipeNLG records. A time limit excludes recipes with unknown durations. **≈** marks an estimate that includes preparation. Dietary labels come from recipe text and cannot establish exact nutrients or allergen safety. The assistant can misidentify English requests and reply in Spanish.
+TastyAI searches 2,231,142 RecipeNLG records. A time limit excludes recipes with unknown durations. **≈** marks an estimate that includes preparation. Dietary labels come from recipe text and cannot establish exact nutrients or allergen safety.
 
 ## Explore the project
 

@@ -24,7 +24,7 @@ flowchart TD
     I --> UI
 ```
 
-The diagram shows the possible routes. **Activity** shows which calls ran for a particular turn. A comparison can reuse the last list without starting another round of specialist review.
+The diagram shows the possible routes. **Activity** builds an execution graph for each turn. Each model event records how many searches have finished so the graph can place retries and history lookups in order. Exported actions include the same ordered steps. A comparison can reuse the last list without starting another round of specialist review.
 
 ## Who makes each decision?
 
@@ -62,7 +62,7 @@ Initial searches use SQLite FTS5 over titles, ingredients and inferred tags. Bro
 
 ## Models, costs and failure handling
 
-OpenRouter routes planning, review, Spanish translation and evaluation to `qwen/qwen3-30b-a3b-instruct-2507`. The intended conversation languages are English and Spanish. Model language detection can misclassify an opening message. Spanish recipes are translated before display. The server checks line counts and numeric expressions, retries altered quantities once and blocks invalid output. These checks cannot guarantee equivalent meaning.
+OpenRouter routes planning, review, Spanish translation and evaluation to `qwen/qwen3-30b-a3b-instruct-2507`. The intended conversation languages are English and Spanish. Common words in the opening message anchor the language. The planner resolves ambiguous openings, and the search preset carries the language across turns. Spanish recipes are translated before display. The server checks line counts and numeric expressions, retries altered quantities once and blocks invalid output. These checks cannot guarantee equivalent meaning.
 
 `black-forest-labs/flux.2-klein-4b` receives a prompt built from culinary tags. The interface renders the recipe while the image loads. A failed image request leaves the instructions available.
 

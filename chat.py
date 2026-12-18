@@ -42,15 +42,15 @@ def normalize(raw):
     return unicodedata.normalize("NFD", raw.lower()).encode("ascii", "ignore").decode()
 
 
-def language(raw):
+def language(raw, fallback="es"):
     text = normalize(raw)
     if text.startswith("ingredients-en:"):
         return "en"
     if text.startswith("ingredients") or re.search(
-            r"\b(quiero|busco|cena|pollo|sopa|italiana|baja|con|y|para|receta)\b", text):
+            r"\b(hola|quiero|busco|cena|pollo|sopa|italiana|baja|con|y|para|recetas?|tengo|comida|soy|prefiero|dame|gustaria|minutos|vegetariana|vegetariano)\b", text):
         return "es"
-    english = r"\b(i|want|please|with|and|italian|low|dinner|chicken|soup|recipe|under|show|give|salmon|broccoli|beef|hello)\b"
-    return "en" if re.search(english, text) else "es"
+    english = r"\b(i|want|please|with|and|italian|low|dinner|chicken|soup|recipes?|under|show|give|salmon|broccoli|beef|hello|lunch|breakfast|meal|meals|can|looking|vegetarian|minutes|suggest|would|something)\b"
+    return "en" if re.search(english, text) else fallback
 
 
 ORDINALS = {"primera": 0, "first": 0, "1": 0, "segunda": 1, "second": 1,
@@ -213,10 +213,10 @@ def present(reply):
                 reply["text"] = "Te propongo estas opciones." if spanish else "Here are some ideas."
         if preset and "vegetarian" in preset[5].split():
             reply["text"] += (" Clasificación vegetariana estimada según los ingredientes." if spanish
-                              else "Vegetarian classification is inferred from ingredients.")
+                              else " Vegetarian classification is inferred from ingredients.")
         if preset and preset[3] == "1":
             reply["text"] += (" La clasificación por carbohidratos es orientativa." if spanish
-                              else "Carb classification is approximate.")
+                              else " Carb classification is approximate.")
     if spanish and "recipe" in reply:
         source = reply["recipe"]
         result = localize_recipe(source)
@@ -313,6 +313,9 @@ class Handler(BaseHTTPRequestHandler):
                 present(reply)
             except (OSError, ValueError, TypeError, LookupError, sqlite3.Error):
                 return self.send_error(422)
+        if self.path in ("/image", "/translate") or (self.path == "/chat" and "recipe" in reply):
+            for span in spans:
+                span["replay"] = True
         interaction = dict(turn=len(turns), spans=spans,
                            ms=round((time.perf_counter() - start) * 1000, 2))
         if self.path in ("/translate", "/image"):

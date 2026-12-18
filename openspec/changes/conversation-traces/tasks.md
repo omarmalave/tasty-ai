@@ -1,0 +1,1 @@
+- [x] 1.1 Verify bilingual sessions, retry order, trace export and judge controls.

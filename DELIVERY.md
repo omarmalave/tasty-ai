@@ -44,7 +44,9 @@ python3 -B verify_preview.py
 
 The last check also needs OpenSSL. The [browser test map](.agents/skills/verify-tastyai/features/README.md) describes the expected behavior.
 
-**Paid evaluation.** With `OPENROUTER_API_KEY` in the environment, run `python3 -B evaluate.py --judge`. The judge independently scores an answer that acknowledges missing times and a control that invents a winner. The three digits represent Spanish language, comparison relevance and respect for missing evidence. A mismatch fails the run. This checks one failure mode, not overall recommendation quality.
+**Paid evaluation.** With `OPENROUTER_API_KEY` in the environment, run `python3 -B evaluate.py --judge`. The judge independently scores an answer that acknowledges missing times and a control that invents a winner. The three digits represent Spanish language, comparison relevance and respect for missing evidence. A mismatch fails the run. This isolates the missing-time case.
+
+Run `python3 -B evaluate_sessions.py --live --judge` for two paid Chromium conversations with the full local index and hosted features enabled. The English desktop session adds a dietary constraint. The Spanish mobile session asks for faster options and sets a 30-minute limit. Both compare two dishes, select the second, request an image and export the execution graph. The script checks language, filters, ordering and source identity. The judge scores language, comparison accuracy and selection using synthetic dialogue and recipe titles. Omit `--judge` to skip grading. The conversations still incur model and image charges.
 
 ## Deploy on Render
 
