@@ -1,5 +1,5 @@
 ## Why
-The BEON exercise requires a specialist that can reason about retrieved evidence and change its strategy. The prototype at 7ac729e only widens a fixed result window.
+A broader result window cannot fix a poorly chosen search term. The specialist needs to inspect candidates and revise optional terms.
 ## What Changes
 Use a metered language planner and a separate iterative search specialist. Keep MCP, deterministic validation, replay and offline access. Present the final dish automatically and move technical evidence out of the hosted conversation.
 ## Impact

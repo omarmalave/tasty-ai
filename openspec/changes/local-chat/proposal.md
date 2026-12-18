@@ -1,6 +1,6 @@
 ## Why
 
-Exercise the BEON conversation against real recipes before model integration.
+Support a conversation that moves from meal suggestions to comparison and selection using real recipes.
 
 ## What Changes
 

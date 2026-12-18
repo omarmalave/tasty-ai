@@ -1,103 +1,71 @@
 # TastyAI architecture
 
-TastyAI recommends records from one pinned RecipeNLG snapshot. The central constraint is provenance. Search may return no matches, a comparison may be inconclusive, and a generated image may be approximate. A model cannot create an alternative source recipe.
+A recommendation starts with a RecipeNLG record. Models interpret the request, assess candidates and translate text. The application resolves the recipe ID and verifies it again before requesting an illustration.
 
-This document describes the local application exercised on December 17, 2026. The [demo guide](DEMO.md) links observable behavior to the implementation. The hosted design follows the BEON Final Exercise, pages 2–5. The recorded walkthrough covers the earlier prototype at 7ac729e or before.
-
-## One interaction
+## How a turn works
 
 ```mermaid
 flowchart TD
-  UI[Browser] -->|Normalized turns| O[Python orchestrator]
-  O -->|Message, filters, option titles| Q[Qwen planner via OpenRouter]
-  Q -->|Bounded action| O
-  S -->|Titles and total times| R[Qwen search specialist]
-  R -->|Change optional focus, accept or stop| S
-  R --> L
-
-  O -->|Search constraints| S[Candidate reviewer]
-  S -->|search_recipes| M[MCP stdio server]
-  M --> D[(Read-only SQLite FTS5)]
-  M --> V[Optional local semantic vectors]
-  D --> S
-  V --> S
-  S -->|Insufficient eligible hits, one retry| S
-  S -->|Up to three records| O
-  O -->|Cards, comparison or selection| UI
-  UI -->|Selected ID and normalized turns| G[Server rechecks selection]
-  G -->|Selected source for Spanish translation| Q
-  G -->|Culinary tags| F[FLUX via OpenRouter]
-  F --> UI
-  Q -->|Checked translation| UI
-  Q -.-> L[(Local spending ledger)]
-  F -.-> L
+    UI[Browser] -->|Message and active state| O[Python orchestrator]
+    O <-->|Intent and action| P[Qwen planner]
+    O -->|New search| G[LangGraph retrieval]
+    G --> M[MCP search_recipes]
+    M --> D[(SQLite FTS5 and local vectors)]
+    D -->|Matches| M
+    M -->|Candidates| G
+    G -->|Evidence| S[Qwen search specialist]
+    S -->|Revise optional terms| G
+    S -->|Accept or stop| O
+    O -->|Compare or select| R[Resolve latest list]
+    R --> L[Localize response]
+    O -->|Suggestions| L
+    L --> UI
+    UI -->|Selected ID| I[Verify ID and request FLUX image]
+    I --> UI
 ```
 
-- **Orchestrator.** [agents.py](agents.py) delegates interpretation to a structured Qwen planner. It supplies the current user message, prior preset and up to three option titles. Python owns constraint merging, language, replay and dispatch. The client retains canonical history. Selection, comparison and media validation can replay it through [chat.py](chat.py) without repeating paid planning. The local prototype uses the deterministic parser.
-- **Specialist.** A second Qwen role reviews actual retrieved titles and durations against the request and previously attempted searches. It chooses acceptance, rejection or a revised optional focus. The host preserves mandatory terms and structured filters, prevents duplicate searches and allows at most three model reviews. The deterministic 3-to-24 candidate expansion remains a retrieval helper. Separating model decisions from filter enforcement allows query exploration without granting general database access. The reviewer sees limited evidence and cannot certify dietary safety.
-- **Tool.** [recipe_tools.py](recipe_tools.py) exposes only search_recipes over a long-lived local MCP session. It bounds arguments and result count. SQLite opens read-only. Keeping search behind this interface lets a separate MCP client reuse it without exposing arbitrary SQL or paid actions. The CLI calls the same search function directly for parity checks. Stdio adds process startup and serialization overhead but requires no network service.
-- **Functions.** Text normalization, evidence checks, vector ranking and trace formatting have fixed inputs and outputs. They need no model or independent loop. The UI requests optional model work through the Python server. It never receives API keys.
+The diagram shows the possible routes. **Activity** shows which calls ran for a particular turn. A comparison can reuse the last list without starting another round of specialist review.
 
-## Data and retrieval decisions
+## Who makes each decision?
 
-The [profile](PROFILING.md) found 368 candidate totals across 2,231,142 rows, including component times. The index accepts only specific metadata layouts with a single explicit total. Manual review covered all eight matches in the pinned 50,000 rows. Three report less than 30 minutes. These are source claims. The app never sums steps because parallel work and resting time can distort the result. Unknowns fail duration filters and prevent a comparison winner.
-
-[recipes.py](recipes.py) retains all 1,882 low-carb title cues and fills to 50,000 with seeded sampling. One-based CSV ordinals identify records within this revision. The loader parses lists, removes exact repeats in sample selection and retains unmodified source fields. Title cues and coarse conflict flags are qualitative evidence. They cannot establish nutrition, allergy safety or cuisine authenticity. The resulting corpus intentionally overrepresents rare queries.
-
-| Decision | Rationale and cost |
+| Component | Responsibility and rationale |
 |---|---|
-| SQLite FTS5 for initial retrieval | Local exact terms and structured filters are reproducible. English wording and aliases limit recall. |
-| Latent semantic analysis for alternatives | [semantic.py](semantic.py) fits TF-IDF and 128-dimensional truncated SVD on 12,000 seeded records and projects batches of 1,024. Cosine ordering preserves explicit SQL constraints. One zero vector is excluded. This is dish-to-dish similarity only. |
-| Defer hosted PostgreSQL, pgvector and neural encoders | The current subset fits local storage. A hosted vector service adds provisioning and evaluation work. Compare against a frozen relevance set before changing retrieval. |
-| Python HTTP server and browser JavaScript | A single local process owns the MCP child. Synchronous execution simplifies the demo but a slow provider blocks other requests. Production concurrency and account isolation remain open. |
+| [Orchestrator](agents.py) | Combines a Qwen planner with Python control logic. The model interprets the message, prior filters and up to three option titles. Python validates the action, merges constraints and dispatches work. This keeps the transition rules testable. |
+| [Search specialist](agents.py) | A separate Qwen role sees the request, attempted searches, titles, ingredient cues and durations. It can accept, stop or change optional terms after inspecting results. A LangGraph loop allows up to three distinct searches. Required terms stay fixed. |
+| [MCP server](recipe_tools.py) | A local subprocess exposes one read-only tool, `search_recipes`, over stdio. It bounds inputs and result counts. Clients share the same retrieval contract without arbitrary SQL, a network listener or access to paid operations. The trade-off is process startup and serialization. |
+| [Candidate checks](chat.py) | Fixed rules reject conflicts and can expand a search from three to 24 candidates. This deterministic expansion is separate from the specialist's decision to revise a query. |
+| [Translation](intent.py) and [illustration](dish.py) | Each operation has one input and a bounded output. Neither chooses a next task. Keeping them as functions makes failures and charges attributable to the selected dish. |
 
-## Memory and privacy
+For example, “something quicker” normally starts a search under 30 minutes. With an active time limit and known durations, the assistant can identify the quickest current option. This heuristic does not guarantee a dish faster than every previous suggestion.
 
-[chat.html](chat.html) keeps active turns in tab memory. The server replays searches on every interaction. This avoids server session storage but repeats local work and assumes a stable index. Paid ingredient calls become normalized terms before replay. They are never automatically repeated. A selected ID must still match before a translation or illustration.
+## Conversation state and privacy
 
-An explicit save writes one browser-local preset containing language, title filters, time limit and up to six normalized keywords. Reuse starts a fresh search. Forget removes the preset. Other users of the same browser profile can see it. There is no cross-device history. The only persistent server-side interaction data is the local spending ledger. Operators can separately save redacted traces.
+The browser holds up to 20 turns in a tab. The orchestrator returns a compact search state with language, filters, a time bound and normalized terms. It replays actions against the index to resolve “the second one” or “more like this”. Replay avoids a shared server transcript and repeats some local work. It depends on stable ordering. A saved selection that resolves to a different ID fails before localization or illustration.
 
-## Paid operations and observability
+LangGraph holds state for one discovery request. The shared service login cannot distinguish individual diners, so the application keeps persistent memory in the browser rather than a shared server checkpoint.
 
-| Action | Provider input and output controls |
-|---|---|
-| Ingredient translation | Qwen3 30B Instruct 2507 receives only the recognized ingredient list after prefix removal. Validate up to six English words. |
-| Spanish recipe translation | The same model receives the selected title, ingredients and directions on a zero-retention route. Check numeric expressions and line counts. Preserve the original. These checks cannot guarantee semantic equivalence. |
-| Illustration | FLUX.2 Klein 4B receives a fixed template with allowlisted culinary tags. Verify route pricing and accept an inline raster response. Label it as generated. |
-| Evaluation | Qwen judges synthetic comparison responses independently. Calibration includes a deliberately invented time. |
+- **Preferences.** [Explicit first-person statements](preferences.py) can produce a save prompt. A closed vocabulary limits what can be proposed. Saving replaces one preset after confirmation.
+- **Meal history.** Up to five positive feedback events retain a title, date, source ID and normalized selection path. A related search uses that meal and its original constraints.
+- **Procedures.** The planner and specialist prompts, validation rules and retry limits are versioned in code. A conversation cannot rewrite them.
 
-[OpenRouter](https://openrouter.ai/api/v1/models) provides model access and reported usage. [intent.py](intent.py) reserves one cent for each text call and ten cents for each image attempt before transmission. SQLite serializes reservations under a $25 local cap. Failures retain reservations. Reported spend and reserved capacity differ. Protect the ledger across restarts. Multiple independent copies cannot enforce a shared budget.
+Saves belong to a browser profile and origin. Shared profiles share memories. Cross-device synchronization would require a separate identity and storage design.
 
-Browser traces record request durations, specialist depths, hits, accepted counts, replay flags, model IDs, tokens and USD. Request time includes server and provider work. Adding nested measurements would double-count latency. Unknown provider charges remain marked unknown. Export omits messages, recipe contents, credentials and image bytes.
+## Catalog and ranking
 
-## Verification and release boundaries
+[Profiling](PROFILING.md) exposed duplicates, ambiguous quantities and many instructions that mention only one cooking step. A 50,000-row development sample helped test retrieval before the [full build](catalog.py). The build verifies the source digest and schema, parses lists, compresses the original fields and assigns each record a one-based CSV ordinal. Keeping the original fields makes an audit possible.
 
-[OpenSpec](openspec/changes) records proposals, designs, scenarios and tasks. Profiling is archived. Active changes still require reconciliation with the final implementation. The [verification map](.agents/skills/verify-tastyai/features/README.md) covers browser journeys. [verify_retries.py](verify_retries.py) checks all 511 conflict sequences through length eight for a stable prefix backend. A scratch mutation changing the retry depth from 24 to 4 failed. The check does not prove relevance or model quality.
+Initial searches use SQLite FTS5 over titles, ingredients and inferred tags. Broad category requests prioritize meal titles. Hosted search filters incomplete records and removes duplicate titles from the shortlist. Dietary and cuisine cues remain approximate. The system cannot establish allergy safety or exact nutrition.
 
-The Render service requires a password and same-origin submissions. Setting OPENROUTER_API_KEY enables optional paid actions. Before each production call the app checks cumulative key usage at /api/v1/key and rejects reservations above $24, leaving $1 against the project cap. The same key must remain in use across restarts. Provider reporting delays, concurrent deployments and key rotation prevent a hard distributed guarantee. The SQLite ledger on free Render storage is ephemeral. Keep secrets and traces outside Git.
+[Timing rules](timing.py) keep declared totals separate from estimates. A declared total takes precedence. The system estimates selected dishes and simple assembly recipes. It avoids summing individual steps because some overlap and others omit waiting time. Unknown durations cannot satisfy a limit.
 
-### Hosted dinner timing and localization
+**More like this** uses the selected record as the query. The full build fits TF-IDF and truncated SVD on 40,000 seeded examples. It projects 2,048 records per batch into 128 dimensions and stores normalized vectors as signed bytes. Ranking scans blocks of 8,192 vectors. Filtered searches combine positive vector similarity with title overlap. Quantization can change close rankings. Local vectors avoid a second database service at the cost of scanning the index for each related search.
 
-The index stores estimates separately from declared totals. Source totals win. See [timing.py](timing.py) for reviewed snapshot IDs and conservative assembly estimates. Unknown totals cannot satisfy a time filter. A faster request uses a sub-30-minute search, without guaranteeing a shorter duration than every previous option. Inclusive 30-minute requests use an exclusive integer bound of 31. Ingredient-based dietary matches are qualitative, without measured macros.
+## Models, costs and failure handling
 
-The hosted Spanish response waits for translated titles or the complete selected recipe. If numeric validation fails, the server retries affected lines once with quantities masked and checks the restored values. Failed validation blocks display. This protects numeric expressions but cannot prove semantic equivalence.
+OpenRouter routes planning, review, Spanish translation and evaluation to `qwen/qwen3-30b-a3b-instruct-2507`. The intended conversation languages are English and Spanish. Model language detection can misclassify an opening message. Spanish recipes are translated before display. The server checks line counts and numeric expressions, retries altered quantities once and blocks invalid output. These checks cannot guarantee equivalent meaning.
 
-### Full deployment index
+`black-forest-labs/flux.2-klein-4b` receives a prompt built from culinary tags. The interface renders the recipe while the image loads. A failed image request leaves the instructions available.
 
-The hosted build supersedes the development sample. [catalog.py](catalog.py) streams all pinned rows into SQLite. A contentless FTS5 table indexes titles, ingredients and inferred categories. Compressed source fields are decoded for shortlisted rows. Timing evidence is separate and indexed. The vegetarian filter combines plant ingredients, animal-product exclusions and checks of shortlisted directions. Cuisine tags are title cues or regional dish names. These heuristics have incomplete coverage.
+A local SQLite ledger reserves one cent per text request and ten cents per illustration attempt under a $25 cap. Failed requests retain reservations. Provider-reported costs can differ from reservations. Separate instances and ephemeral files cannot enforce a shared lifetime cap.
 
-The full semantic model fits 40,000 seeded documents. It projects 2,048 rows at a time to 128 normalized coordinates and stores signed bytes in source order. Similarity search scans blocks of 8,192 vectors, retains a score per document and ranks positive matches within active filters. Filtered alternatives combine latent similarity with title overlap to favor the same type of dish. Quantization can change near ties. The development NPZ format remains available for sample builds.
-
-### ADR: Explicit memory on a shared demo login
-
-The browser owns working memory (current search and replay actions). A LangGraph StateGraph in agents.py owns per-request discovery state. Retrieval returns candidates and review decides whether to retry. Only optional focus changes on a retry. The graph has no shared checkpointer. Reconstructing from bounded actions avoids storing visitor conversations under the same demo username.
-
-Semantic memory is one explicitly saved search profile. Episodic memory stores up to five positive feedback events, each with a title, timestamp, one-based source ID and canonical replay path. Recall validates that replay still selects that ID before localization, illustration or a related search. The server rejects a mismatch with HTTP 409. Similarity uses the selected recipe vector and the episode's original constraints. A new search never silently inherits a previous visitor's data.
-
-Procedural memory is static and versioned with code. PLAN and REVIEW in agents.py encode role instructions. The host enforces the retry budget, eligibility and numeric translation checks. The model cannot write rules. Activity labels working, semantic and episodic use without exporting saved values.
-
-The isolation boundary is browser profile and origin. A new device cannot retrieve saves. Authenticated per-user storage would be needed for cross-device sync. A larger web instance alone would not provide identities or durable storage.
-
-### Preference proposals
-
-[preferences.py](preferences.py) is a stateless recognizer over the current message only. A small grammar and a closed vocabulary map explicit first-person clauses to validated catalog filters. This keeps temporary requests, model guesses and prior turns out of the proposed memory. The tradeoff is lower recall on unfamiliar wording. The browser shows the proposal, checks for concurrent changes and writes a single local preset only on confirmation. A replacement discards previous filters. Proposals are omitted from trace exports. Broad category-only searches try named main dishes first, retaining the original query as a fallback.
+[Browser traces](chat.html) record request durations, model decisions, retrieval counts, tokens and reported costs. Elapsed request time already includes nested server and model calls. Export excludes messages, recipe contents, credentials and image bytes. See [verification commands](DELIVERY.md#verify-changes) for regression checks and judge calibration.

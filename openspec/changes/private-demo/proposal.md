@@ -1,5 +1,5 @@
 ## Why
-Review both comparison outcomes privately before the BEON presentation.
+A local recording lets maintainers reproduce comparisons with known and missing durations.
 ## What Changes
 Add an offline MP4 walkthrough option to the existing rehearsal.
 ## Impact

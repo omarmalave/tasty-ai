@@ -1,12 +1,12 @@
 # RecipeNLG offline profile
 
-Omar approved the expanded exploration scope on 2026-12-16. The question is whether the same distinct recipes carry enough evidence for the Italian, low-carb, under-30-minute query. No recipe labels are published by this scan.
+This profile measures how often recipe text supports a combined search for Italian, low-carb meals under 30 minutes. All counts describe the pinned source snapshot.
 
 ## Provenance and usage
 
 Reviewed 2026-12-16. The [hosting API](https://huggingface.co/api/datasets/Mahimas/recipenlg) identified revision `38412addeaba309879c96f3129c47cb2f3d53791`. The [file listing](https://huggingface.co/datasets/Mahimas/recipenlg/tree/38412addeaba309879c96f3129c47cb2f3d53791) gives 2,294,981,083 bytes and the SHA-256 pinned in profile_recipes.py. The [authors' README](https://github.com/Glorf/recipenlg) reports 2,231,142 records from multiple sources. The host metadata and README give no explicit dataset license. The [project download page](https://recipenlg.cs.put.poznan.pl/dataset) timed out.
 
-Permission for local analysis, demo display and redistribution remains unresolved for each use. Confirm applicable terms with the publisher before relying on permission. Keep records and local reports private. A code license would not establish rights to recipe content.
+Permission for local analysis, display and redistribution remains unresolved for each use. Confirm applicable terms with the publisher before relying on permission. Keep records and local reports private. A code license would not establish rights to recipe content.
 
 ## Reproduce
 
@@ -70,7 +70,7 @@ The sample contained 2,572 distinct NER strings. Of 17,320 ingredient lines with
 
 - Ordinal 628642 illustrates a direction miss because it refers collectively to ingredients. Ordinal 39373 triggered the sugar conflict on a sugar-free product. Review negation and substitutes before using exclusions.
 - Ordinal 44400 has an explicit total. Ordinal 40141 has a component total followed by hours of chilling. Even the 368 hits require context review. Of the 12 combined candidates inspected, 1173274 has an eight-hour step while 1134989 gives grilling time per side. Neither supplies a reliable fast total. Italian sausage can also trigger a cuisine cue.
-- Prioritize a labeled evaluation set covering time scope, negation and cuisine before enrichment. Test whether long mandatory steps can rule out fast results while leaving other totals unknown. Keep the index size open.
+- The full catalog keeps unknown durations separate from estimated and reported totals. See [catalog and ranking](ARCHITECTURE.md#catalog-and-ranking) for the retrieval policy.
 
 ### Verification
 
