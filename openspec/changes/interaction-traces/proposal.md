@@ -1,6 +1,6 @@
 ## Why
 
-Provider costs and specialist retries appear in separate UI fragments. Demo reviewers need one inspectable record per turn.
+Provider costs and specialist retries appear in separate UI fragments. A single record per turn makes slow requests and retries easier to diagnose.
 
 ## What Changes
 

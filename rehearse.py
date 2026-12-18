@@ -1,4 +1,4 @@
-"""Private BEON browser rehearsal. Use --image for one paid illustration."""
+"""Capture a browser session against the development sample. Use --image for one paid illustration."""
 import argparse
 import json
 import sqlite3

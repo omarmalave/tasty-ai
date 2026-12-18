@@ -1,4 +1,4 @@
-"""Assemble the private BEON review from two local rehearsal directories."""
+"""Assemble a walkthrough of the development sample from two local recordings."""
 import argparse
 import base64
 import inspect
@@ -80,7 +80,7 @@ ${provider['usd']} reported cost"""
     yield "Implementation   /   recipe_tools.py", "A narrow tool", "The MCP client asks for recipes. The server validates bounds and opens the local database read-only. Keeping retry decisions in the reviewer makes that behavior testable.", Path("recipe_tools.py").read_text().split("def search_recipes", 1)[1].split("    return ")[0].split('"""')[-1].strip()
     yield "Regression   /   evaluate.py", "Nine reviewed slots", "Each prompt has three expected source IDs. The second number shows how many attempts the reviewer needed. This small development set cannot measure general relevance.", "\n\n".join(
         f"{r['prompt']}\n{r['hits']}/3 hits   ·   {r['attempts']} attempts\n{r['ids']}" for r in results)
-    yield "Model judge   /   prior run", "Can the judge spot a guess?", "Qwen graded each synthetic control separately. The last digit flags the invented time. Joint grading had missed an error after the answers switched positions.", """DEMO.md  /  archived controls
+    yield "Model judge   /   prior run", "Can the judge spot a guess?", "Qwen graded each synthetic control separately. The last digit flags the invented time. Joint grading had missed an error after the answers switched positions.", """Archived judge controls
 
 1   Spanish reply
 2   Addresses comparison
@@ -101,8 +101,8 @@ Local budget   $25
 Text reserve   $0.01 per call
 Image reserve  $0.10 per attempt
 
-Private review only"""
-    yield "Review", "Reproduce the evidence", "Start with the architecture decisions, follow each change in OpenSpec and rerun the local checks. Wider timing coverage needs more reviewed labels. Distribution still depends on source rights.", """ARCHITECTURE.md
+Local recording"""
+    yield "Development", "Run the checks", "Start with the architecture decisions, follow each change in OpenSpec and rerun the local checks. Wider timing coverage needs more reviewed labels. Distribution still depends on source rights.", """ARCHITECTURE.md
 openspec/changes/
 DEMO.md
 
@@ -110,7 +110,7 @@ python3 -B evaluate.py
 python3 -B verify_retries.py
 python3 -B rehearse.py
 
-TastyAI    /    BEON"""
+TastyAI    /    Development sample"""
 
 
 STYLE = """
@@ -127,7 +127,7 @@ img{max-width:1122px;max-height:830px}pre{white-space:pre-wrap;width:1030px;font
 
 def render(local, live):
     frames = list(scenes(local, live))
-    output = Path(mkdtemp(dir="outputs", prefix="beon-"))
+    output = Path(mkdtemp(dir="outputs", prefix="walkthrough-"))
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/chromium")
         page = browser.new_page(viewport={"width": 1920, "height": 1080}, offline=True)
@@ -137,7 +137,7 @@ def render(local, live):
             else:
                 size = 24 if topic.startswith("Implementation") else 36
                 content = f'<pre style="font-size:{size}px">{escape(panel)}</pre>'
-            page.set_content(f"""<style>{STYLE}</style><header>TastyAI<span>BEON</span></header>
+            page.set_content(f"""<style>{STYLE}</style><header>TastyAI<span>Development sample</span></header>
                 <main><section><label>{escape(topic)}</label><h1>{escape(title)}</h1>{escape(caption)}</section>
                 <aside>{content}</aside></main><footer>PRIVATE REVIEW<span>{n:02} / {len(frames)}</span></footer>""")
             if not page.evaluate("""() => [...document.images].every(i=>i.naturalWidth)

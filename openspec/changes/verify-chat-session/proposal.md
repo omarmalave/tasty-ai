@@ -1,6 +1,6 @@
 ## Why
 
-Reviewers need to reproduce one trace from the opening request through selection and distinguish actual behavior from design goals.
+A reproducible conversation connects each displayed recipe to its source record and each interaction to a trace.
 
 ## What Changes
 

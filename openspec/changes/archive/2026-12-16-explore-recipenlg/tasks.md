@@ -16,4 +16,4 @@
 - [x] 3.2 Estimate near duplication and ingredient agreement with directions and NER. Document sampling limits and review examples of matches and misses.
 - [x] 3.3 Report time, yield, cuisine, diet and dinner evidence. Show individual and cumulative counts, denominators and rates. Audit conflicts and missed clues.
 - [x] 3.4 Record wall time, throughput, peak memory and run conditions. Verify equivalent work and repeatability before comparing configurations.
-- [x] 3.5 Review aggregate findings, uncertainty and enrichment options with Omar before choosing cleaning rules, tokenizer or index size.
+- [x] 3.5 Review aggregate findings, uncertainty and enrichment options before choosing cleaning rules, tokenizer or index size.
