@@ -56,7 +56,7 @@ Saves belong to a browser profile and origin. Shared profiles share memories. To
 
 ## Development approach and challenges
 
-We used spec-driven development with [OpenSpec](openspec/changes). For example, when a diner asks for an Italian chicken dinner and then requests fewer carbs, the next search must retain both chicken and Italian cuisine. The [refinement scenario](openspec/changes/conversation-traces/specs/conversation/spec.md) also requires the reply to stay in English. [Regression tests](test_sessions.py) exercise that behavior with deliberately incorrect planner output. [Browser evaluations](evaluate_sessions.py) check the selected recipe ID against the displayed order and use a model judge to assess the conversation.
+We used spec-driven development with [OpenSpec](openspec/changes). For example, when a diner asks for an Italian chicken dinner and then requests fewer carbs, the next search must retain both chicken and Italian cuisine. The [refinement scenario](openspec/changes/conversation-traces/specs/conversation/spec.md) also requires the reply to stay in English. [Regression tests](test_sessions.py) exercise that behavior with deliberately incorrect planner output. [Browser evaluations](evaluate_sessions.py) check the selected recipe ID against the displayed order and can optionally use a model judge to assess the conversation.
 
 Two issues shaped the data pipeline. Duplicate titles crowded out alternatives, and a duration in a recipe often described just one step. We deduplicate the shortlist and exclude unknown durations from time-limited searches. During translation, a fluent answer could still change a quantity. We check numbers before display and allow one retry to bound the cost of a failed translation.
 
