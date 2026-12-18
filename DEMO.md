@@ -23,4 +23,4 @@ The browser keeps one preset and the five most recent liked meals. Anyone sharin
 
 ## Inspect a response
 
-Open **Activity** and expand a turn to see the decisions, searches, duration and model usage. **Export traces** downloads a JSON file for the current conversation. Reopening a saved meal can trigger fresh translation and illustration requests.
+Open **Activity** and expand a turn. Follow the arrows from the planner through search and review. A retry adds another search. Selecting a dish shows any translation and image requests. **Export traces** downloads a JSON file for the current conversation. Reopening a saved meal can trigger fresh translation and illustration requests.

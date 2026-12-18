@@ -56,11 +56,19 @@ def verify():
                     page.get_by_text("RecipeNLG · #699148").wait_for()
                     assert "Traza del turno" not in page.locator("body").inner_text()
                     page.locator("#inspect").click()
+                    page.locator("#timeline summary").first.click()
+                    route = page.locator("#timeline .route").first
+                    assert route.is_visible() and route.locator('[data-decision="retry"]').count() == 1
+                    assert route.evaluate("e=>e.scrollWidth<=e.clientWidth")
                     with page.expect_download() as event:
                         page.locator("#export").click()
                     records = json.loads(event.value.path().read_text())
                     assert len(records) == 5
                     assert [c["decision"] for c in records[0]["actions"][0]["calls"]] == ["search", "retry", "accept", "es"]
+                    steps = records[0]["actions"][0]["steps"]
+                    assert [s["role"] for s in steps] == [
+                        "orchestrator", "planner", "retrieval", "specialist", "retrieval", "specialist", "titles", "response"]
+                    assert records[-1]["actions"][-1]["steps"][-1]["role"] == "image"
                     assert records[0]["tokens"] == 40
                     assert [a["kind"] for a in records[-1]["actions"]] == ["agent","image"]
                     print(width, "Agent retry, five turns, automatic final actions and trace passed")

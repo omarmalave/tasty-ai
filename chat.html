@@ -29,6 +29,18 @@ dialog details{padding:16px 0;border-bottom:1px solid #c5cbbd}
 html[data-agent="yes"] main > button.dish{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:8px 0;border-radius:15px;padding:14px 16px}
 .dish small{flex:none;font-size:13px}
 .dish:hover:not(:disabled) small{color:inherit}
+#diagnostics{max-height:88vh}
+#timeline summary{font-weight:600}
+.route{list-style:none;padding:0;margin:18px 2px}
+.route li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;position:relative;background:#e9efdf;border:1px solid #cfdece;border-radius:12px;padding:9px 12px;font-size:14px}
+.route li+li{margin-top:19px}
+.route li+li:before{content:"↓";position:absolute;top:-21px;left:20px;color:#597564;line-height:20px;font-size:17px}
+.route [data-role=retrieval],.route [data-role=replay]{background:#e6eff6;border-color:#cedee9;color:#234a63}
+.route [data-decision=retry],.route [data-decision=failed]{background:#fff0df;border-color:#efcaa4;color:#903c18}
+.route [data-role=response]{background:#20563e;color:white}
+.route span{font-variant-numeric:tabular-nums}
+.route small{min-width:63px;text-align:right}
+@media(max-width:480px){.route li{grid-template-columns:1fr auto;gap:2px 8px}.route strong{grid-column:1/-1}}
 </style>
 <header><b>Tasty<span>AI</span></b><button onclick="location.reload()">Nueva charla</button><button id="export" disabled>Exportar trazas</button></header>
 <dialog id="diagnostics"><button id="close">Cerrar</button><div id="timeline"></div></dialog>
@@ -214,6 +226,51 @@ download.onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
+function executionSteps(action){
+  const steps=[];
+  const push=(role,decision,ms)=>steps.push({role,decision,ms});
+  if(action.kind==='agent'||action.kind==='chat')push('orchestrator',action.kind);
+  let cursor=0;
+  function searchesUntil(end){
+    while(cursor<end){
+      const s=action.spans[cursor++];
+      push(s.replay?'replay':'retrieval',s.found+' → '+s.accepted,s.ms);
+    }
+  }
+  for(const call of action.calls||[]){
+    searchesUntil(call.afterSearches??action.spans.length);
+    push(call.role,call.decision,call.ms);
+  }
+  searchesUntil(action.spans.length);
+  if(action.provider)push(action.kind,action.status,action.provider.ms);
+  if(action.status==='failed')push(action.kind,'failed',action.ms);
+  else if(action.output)push('response',action.output);
+  return steps;
+}
+function drawRoute(panel,record){
+  const names={
+    orchestrator:['Orquestador','Orchestrator'],planner:['Planificador','Planner'],
+    specialist:['Especialista','Specialist'],retrieval:['MCP · Búsqueda','MCP · Search'],
+    replay:['MCP · Historial','MCP · Replay'],titles:['Títulos','Titles'],
+    translation:['Traducción','Translation'],image:['Imagen','Image'],response:['Respuesta','Response']
+  };
+  const decisions={search:'buscar',compare:'comparar',first:'primera',second:'segunda',third:'tercera',
+    accept:'aceptar',retry:'reintentar',stop:'detener',reset:'quitar límite',clarify:'aclarar',
+    exhausted:'sin alternativas',similar:'similares',recipe:'receta',options:'opciones',
+    message:'mensaje',failed:'error',agent:'agente',invalid:'inválido',quickest:'más rápida'};
+  add('h3',localize('Grafo de ejecución','Execution graph'),panel);
+  const route=add('ol','',panel);
+  route.className='route';
+  route.setAttribute('aria-label',localize('Grafo de ejecución','Execution graph'));
+  for(const step of record.actions.flatMap(a=>a.steps)){
+    const node=add('li','',route);
+    node.dataset.role=step.role;
+    node.dataset.decision=step.decision;
+    add('strong',names[step.role]?localize(...names[step.role]):step.role,node);
+    add('span',localize(decisions[step.decision]||step.decision,step.decision),node);
+    if(Number.isFinite(step.ms))add('small',step.ms+' ms',node);
+  }
+}
 function turnTrace(memory){
   const record={turn:records.length+1,actions:[],tokens:0,usd:0,unknownCharges:0,ms:0};
   if(memory)record.memory=memory;
@@ -230,6 +287,10 @@ function turnTrace(memory){
       add('p',localize('Costos sin confirmar','Unconfirmed charges')+': '+record.unknownCharges,panel);
     }
     if(record.memory)add('small',localize('Memoria recuperada','Memory restored')+' · '+record.memory,panel);
+    if(agent){
+      drawRoute(panel,record);
+      add('strong',localize('Métricas por solicitud','Request metrics'),panel);
+    }
     for(const a of record.actions){
       const name={agent:localize('Orquestador','Orchestrator'),image:localize('Imagen','Image'),chat:localize('Orquestador','Orchestrator'),ingredients:localize('Ingredientes','Ingredients'),translate:localize('Traducción','Translation')}[a.kind];
       const failed=a.status==='failed'?localize(' · error',' · failed'):'';
@@ -241,7 +302,7 @@ function turnTrace(memory){
         const p=a.provider;
         add('small',`OpenRouter · ${p.model} · ${p.ms} ms · ${p.tokens} tokens · $${p.usd.toFixed(7)}`,panel);
       }
-      if(a.spans.length)add('p',localize('Especialista','Specialist')+' → MCP search_recipes',panel);
+      if(!agent && a.spans.length)add('p',localize('Especialista','Specialist')+' → MCP search_recipes',panel);
       for(const span of a.spans){
         const stage=span.replay?localize('Historial','Replay'):localize('Actual','Current');
         add('small',stage+' #'+span.turn+' · MCP · '+span.found+' → '+span.accepted+' · '+span.ms+' ms',panel);
@@ -265,6 +326,7 @@ function turnTrace(memory){
       }
       if(kind==='agent'||(kind==='chat' && data.calls)){
         action.calls=data.calls;
+        action.output=data.recipe?'recipe':data.cards?.length?'options':'message';
         if(data.degraded)record.unknownCharges++;
         for(const c of data.calls){record.tokens+=c.tokens;record.usd+=c.usd;}
       }else if(kind!=='chat'){
@@ -280,6 +342,7 @@ function turnTrace(memory){
       if(kind!=='chat'&&!action.provider&&action.status==='failed')record.unknownCharges++;
       pending--;
       action.ms=Math.round(performance.now()-start);
+      action.steps=executionSteps(action);
       record.actions.push(action);
       record.ms+=action.ms;
       render();
@@ -390,7 +453,7 @@ async function ask(message, translate=ingredientsFor(message), display=message,e
   const run=turnTrace(episode?'episodic':message.startsWith('preset:')?'semantic':turns.length?'working':null);
   const before=[...turns];
   const planning=agent && (translate!==false || (!turns.length && !message.startsWith('preset:')));
-  const waiting=agent?add('p',localize('Buscando opciones…','Looking for options…')):null;
+  const waiting=agent?add('p',before.length?localize('Buscando opciones…','Looking for options…'):'…'):null;
   waiting?.scrollIntoView();
   try{
     if(translate && !agent){
