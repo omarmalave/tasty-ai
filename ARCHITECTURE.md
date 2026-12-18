@@ -28,27 +28,31 @@ The diagram shows the possible routes. **Activity** builds an execution graph fo
 
 ## Who makes each decision?
 
+TastyAI gives a component an agent role when it needs to choose the next action based on new evidence. The orchestrator interprets a follow-up such as “something quicker”. The specialist decides whether the results warrant another search. A tool performs a requested operation, while internal functions handle fixed steps such as checking a time limit or translating the chosen recipe.
+
 | Component | Responsibility and rationale |
 |---|---|
 | [Orchestrator](agents.py) | Combines a Qwen planner with Python control logic. The model interprets the message, prior filters and up to three option titles. Python validates the action, merges constraints and dispatches work. This keeps the transition rules testable. |
 | [Search specialist](agents.py) | A separate Qwen role sees the request, attempted searches, titles, ingredient cues and durations. It can accept, stop or change optional terms after inspecting results. A LangGraph loop allows up to three distinct searches. Required terms stay fixed. |
-| [MCP server](recipe_tools.py) | A local subprocess exposes one read-only tool, `search_recipes`, over stdio. It bounds inputs and result counts. Clients share the same retrieval contract without arbitrary SQL, a network listener or access to paid operations. The trade-off is process startup and serialization. |
+| [MCP server](recipe_tools.py) | Exposes one read-only tool, `search_recipes`. It limits inputs and result counts and keeps arbitrary SQL and paid model calls outside the tool interface. |
 | [Candidate checks](chat.py) | Fixed rules reject conflicts and can expand a search from three to 24 candidates. This deterministic expansion is separate from the specialist's decision to revise a query. |
 | [Translation](intent.py) and [illustration](dish.py) | Each operation has one input and a bounded output. Neither chooses a next task. Keeping them as functions makes failures and charges attributable to the selected dish. |
 
 For example, “something quicker” normally starts a search under 30 minutes. With an active time limit and known durations, the assistant can identify the quickest current option. This heuristic does not guarantee a dish faster than every previous suggestion.
 
+A direct Python call would be simpler for a single client. MCP lets another compatible client discover the search tool and its input schema without importing the orchestration code. The web service starts the MCP server as a local subprocess next to the SQLite index. Using standard input and output avoids a separate network endpoint and its authentication requirements. The costs are subprocess startup and message serialization.
+
 ## Conversation state and privacy
 
-The browser holds up to 20 turns in a tab. The orchestrator returns a compact search state with language, filters, a time bound and normalized terms. It replays actions against the index to resolve “the second one” or “more like this”. Replay avoids a shared server transcript and repeats some local work. It depends on stable ordering. A saved selection that resolves to a different ID fails before localization or illustration.
+The [browser tab](chat.html) keeps working memory in JavaScript and sends it with each message. After a search, the orchestrator returns a compact record of the language, filters, time limit and search terms. When the diner asks for “the second one”, the server replays the search to resolve the recipe ID. This saves the server from storing a transcript, but repeats some work and depends on stable ordering. If a saved meal resolves to a different ID, the server stops before translation or illustration.
 
-LangGraph holds state for one discovery request. The shared service login cannot distinguish individual diners, so the application keeps persistent memory in the browser rather than a shared server checkpoint.
+LangGraph tracks attempts within one search. A persistent checkpoint keyed to the shared login could mix different diners’ conversations. Instead, reloading the tab clears the active conversation. Preferences and meals that the diner explicitly saves survive in `localStorage`.
 
 - **Preferences.** [Explicit first-person statements](preferences.py) can produce a save prompt. A closed vocabulary limits what can be proposed. Saving replaces one preset after confirmation.
 - **Meal history.** Up to five positive feedback events retain a title, date, source ID and normalized selection path. A related search uses that meal and its original constraints.
 - **Procedures.** The planner and specialist prompts, validation rules and retry limits are versioned in code. A conversation cannot rewrite them.
 
-Saves belong to a browser profile and origin. Shared profiles share memories. Cross-device synchronization would require a separate identity and storage design.
+Saves belong to a browser profile and origin. Shared profiles share memories. To resume a conversation across devices, the server would need to authenticate each diner and check ownership of the conversation before loading its checkpoint.
 
 ## Catalog and ranking
 
