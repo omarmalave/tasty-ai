@@ -178,7 +178,7 @@ class RetrievalError(Exception):
 @contextmanager
 def application(port=8077, *, host="127.0.0.1", handler=None):
     from recipe_tools import connect
-    with connect() as call, HTTPServer((host, port), handler or Handler) as http:
+    with HTTPServer((host, port), handler or Handler) as http, connect() as call:
         def find(query, **filters):
             try:
                 result = call(query=query, estimates=getattr(handler, "agent_enabled", False), **filters)
