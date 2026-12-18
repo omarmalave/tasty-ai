@@ -56,6 +56,11 @@ def verify(db):
         related = compare(db, seed=seed, **options)
         if not related or any(r["id"] == seed for r in related):
             raise ValueError("Invalid neighbors")
+    scoped = dict(query="japanese vegetarian", under=20)
+    first = compare(db, **scoped)[0]["id"]
+    alternatives = compare(db, seed=first, **scoped)
+    if not alternatives or any(r["id"] == first or r["total_minutes"] >= 20 for r in alternatives):
+        raise ValueError("Scoped neighbor regression")
     print(json.dumps(dict(points=count, queries=len(QUERIES), changed=changes,
                           title_matches=matches, totals=totals)))
 

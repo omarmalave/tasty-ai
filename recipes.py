@@ -169,7 +169,9 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
                 stream.seek((seed-1)*128)
                 vector = list(memoryview(stream.read(128)).cast("b"))
             scores = ranker.scores(vector, ids)
-            score = scores.__getitem__
+            # SQLite may evaluate related() before the other predicates.
+            def score(i):
+                return scores.get(i, 0)
         else:
             if ranker:
                 ranker.engine = "local"
