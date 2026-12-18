@@ -1,5 +1,6 @@
 """Verify the hosted path with local MCP and synthetic model responses."""
 import json
+import os
 import threading
 from unittest.mock import patch
 
@@ -64,6 +65,9 @@ def verify():
                         page.locator("#export").click()
                     records = json.loads(event.value.path().read_text())
                     assert len(records) == 5
+                    if os.getenv("CHECK_QDRANT") == "1":
+                        assert any(s.get("engine") == "qdrant" for s in records[0]["actions"][0]["spans"])
+                        assert "Qdrant" in page.locator("#timeline").inner_text()
                     assert [c["decision"] for c in records[0]["actions"][0]["calls"]] == ["search", "retry", "accept", "es"]
                     steps = records[0]["actions"][0]["steps"]
                     assert [s["role"] for s in steps] == [

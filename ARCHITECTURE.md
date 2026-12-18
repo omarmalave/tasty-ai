@@ -10,7 +10,9 @@ flowchart TD
     O <-->|Intent and action| P[Qwen planner]
     O -->|New search| G[LangGraph retrieval]
     G --> M[MCP search_recipes]
-    M --> D[(SQLite FTS5 and local vectors)]
+    M --> D[(SQLite FTS5 and recipe data)]
+    M --> Q[(Qdrant Cloud)]
+    Q -->|Vector scores| M
     D -->|Matches| M
     M -->|Candidates| G
     G -->|Evidence| S[Qwen search specialist]
@@ -68,7 +70,13 @@ Initial searches use SQLite FTS5 over titles, ingredients and inferred tags. Bro
 
 [Timing rules](timing.py) keep declared totals separate from estimates. A declared total takes precedence. The system estimates selected dishes and simple assembly recipes. It avoids summing individual steps because some overlap and others omit waiting time. Unknown durations cannot satisfy a limit.
 
-**More like this** uses the selected record as the query. The full build fits TF-IDF and truncated SVD on 40,000 seeded examples. It projects 2,048 records per batch into 128 dimensions and stores normalized vectors as signed bytes. Ranking scans blocks of 8,192 vectors. Filtered searches combine positive vector similarity with title overlap. Quantization can change close rankings. Local vectors avoid a second database service at the cost of scanning the index for each related search.
+The [vector build](catalog.py) fits TF-IDF and truncated SVD on 40,000 seeded examples of titles and ingredients. It projects batches of 2,048 recipes into 128 dimensions. Each normalized coordinate is scaled by 127 and rounded to a signed byte. The browser never needs the projection or database credentials.
+
+With [Qdrant](vector_store.py) configured, the MCP process projects English search terms into the same space. SQLite selects eligible candidates first. Qdrant computes exact dot products for their IDs. The ranker blends the original rank with vector similarity within each priority group. A lower score cannot make a time violation eligible. Terms outside the vocabulary contribute no vector signal. This approach can reorder matches but cannot recover a dish excluded by the lexical query.
+
+**More like this** uses the selected recipe as the query. For up to 4,096 eligible IDs the app combines vector scores with title overlap. Broader filtered requests use a local scan to bound the request size. Unfiltered requests ask Qdrant for the nearest neighbors. The selected ID is excluded.
+
+The remote collection stores numeric IDs and vectors on disk as float16, which represents every signed byte exactly. Exact scoring avoids a second graph index at the cost of scanning for unrestricted neighbors. The local copy supports replay during outages. The MCP process compares sample vectors before using the collection and falls back to local scoring on a mismatch, timeout or incomplete candidate set. Activity identifies the scoring backend for each search.
 
 ## Models, costs and failure handling
 

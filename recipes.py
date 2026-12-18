@@ -105,14 +105,17 @@ def build(source, output, size=50000, population=2231142):
         tmp.replace(output)
 
 
-def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, seed=None, estimates=False):
+def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, seed=None, estimates=False, ranker=None):
     words = re.findall(r"[^\W_]+", query)
     if query.strip() and not words:
         return []
     full = db.execute("PRAGMA user_version").fetchone()[0] == 2
-    sql = "SELECT r.* FROM recipes r"
+    ranker = ranker if full and estimates else None
+    columns = "r.*"
+    sql = " FROM recipes r"
     if estimates:
-        sql = "SELECT r.*, t.minutes, t.estimated FROM recipes r JOIN timing t ON t.id=r.id"
+        columns += ", t.minutes, t.estimated"
+        sql += " JOIN timing t ON t.id=r.id"
     params = []
     scoped = full and seed is not None and (words or italian or low_carb or under)
     if scoped:
@@ -120,22 +123,11 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
         from semantic import PACKED, packed
         if not packed():
             return []
-        scores = similarities(PACKED, seed)
-        if not len(scores):
+        if not 1 <= seed <= PACKED.stat().st_size // 128:
             return []
-        from catalog import title_words
-        original = title_words(db.execute("SELECT title FROM recipes WHERE id=?", (seed,)).fetchone()[0])
-
-        def hybrid(i, title):
-            other = title_words(title)
-            overlap = len(original & other) / max(1, len(original | other))
-            return -(float(scores[i-1]) / 127**2 + 0.65 * overlap)
-
-        db.create_function("hybrid_rank", 2, hybrid, deterministic=True)
-        db.create_function("related", 1, lambda i: int(scores[i-1] > 0), deterministic=True)
     elif seed is not None:
         from semantic import neighbors
-        ranks = {i: rank for rank, i in enumerate(neighbors(seed))}
+        ranks = {i: rank for rank, i in enumerate(ranker.neighbors(seed) if ranker else neighbors(seed))}
         db.create_function("similarity_rank", 1, ranks.get, deterministic=True)
         if full:
             sql += " JOIN json_each(?) n ON r.id=n.value"
@@ -163,6 +155,40 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
         sql += " AND t.minutes < ?" if estimates else " AND r.total_minutes < ?"
         params.append(under)
     if scoped:
+        from vector_store import MAX_IDS
+        ids = []
+        sql += " AND r.id != ?"
+        params.append(seed)
+        if ranker:
+            select_ids = "SELECT r.id" + sql
+            ids = [row[0] for row in db.execute(select_ids + " LIMIT ?", [*params, MAX_IDS+1])]
+            if not ids:
+                return []
+        if ranker and len(ids) <= MAX_IDS:
+            with PACKED.open("rb") as stream:
+                stream.seek((seed-1)*128)
+                vector = list(memoryview(stream.read(128)).cast("b"))
+            scores = ranker.scores(vector, ids)
+            # SQLite may evaluate related() before the other predicates.
+            def score(i):
+                return scores.get(i, 0)
+        else:
+            if ranker:
+                ranker.engine = "local"
+            scores = similarities(PACKED, seed)
+            def score(i):
+                return scores[i-1]
+
+        from catalog import title_words
+        original = title_words(db.execute("SELECT title FROM recipes WHERE id=?", (seed,)).fetchone()[0])
+
+        def hybrid(i, title):
+            other = title_words(title)
+            overlap = len(original & other) / max(1, len(original | other))
+            return -(float(score(i)) / 127**2 + 0.65 * overlap)
+
+        db.create_function("hybrid_rank", 2, hybrid, deterministic=True)
+        db.create_function("related", 1, lambda i: int(score(i) > 0), deterministic=True)
         sql += " AND related(r.id)"
     sql += " ORDER BY r.conflict, "
     if estimates and seed is None:
@@ -179,7 +205,12 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
         sql += "bm25(terms, 5, 1, 1), "
     diversify = estimates and (full or under is not None)
     sql += "r.id LIMIT ?"
-    params.append(limit * (12 if categories else 3) if diversify else limit)
+    depth = limit * (12 if categories else 3) if diversify else limit
+    if ranker and seed is None:
+        columns += ", t.priority"
+        depth = max(depth, 48)
+    params.append(depth)
+    sql = "SELECT " + columns + sql
 
     def candidates():
         if broad:
@@ -195,11 +226,20 @@ def search(db, query="", *, italian=False, low_carb=False, under=None, limit=3, 
         for arguments in candidates():
             cur = db.execute(sql, arguments)
             names = [d[0] for d in cur.description]
-            for row in cur:
-                yield dict(zip(names, row))
+            rows = [dict(zip(names, row)) for row in cur]
+            if ranker and seed is None:
+                text = " ".join([query, "italian" if italian else "", "low carb" if low_carb else ""])
+                rows = ranker.rerank(rows, text, italian, low_carb, under is not None)
+            for row in rows:
+                row.pop("priority", None)
+                yield row
 
     result = []
     seen_titles = set()
+    if ranker and seed is not None:
+        source = db.execute("SELECT title FROM recipes WHERE id=?", (seed,)).fetchone()
+        if source:
+            seen_titles.add(source[0].strip().casefold())
     for item in records():
         if diversify:
             title = item["title"].strip().casefold()

@@ -21,6 +21,17 @@ Run `python3 -B chat.py` and open [localhost](http://127.0.0.1:8077/). This loca
 
 For a smaller development index, run `python3 -B recipes.py --build` with the source CSV in place, then `OPENBLAS_NUM_THREADS=1 python3 -B semantic.py`. This replaces the active indexes with a 50,000-record sample. Rebuild the full catalog before running full-index checks.
 
+## Configure Qdrant Cloud
+
+The full build writes `outputs/catalog.i8` and the query projection in `outputs/catalog.npz`. SQLite and the local vectors work without a remote service. For hybrid ranking, create a dedicated cluster and separate database keys for indexing and read-only queries.
+
+1. Keep a private JSON file outside the repository with `QDRANT_URL` (the HTTPS cluster endpoint including port 6333) and `QDRANT_INDEX_KEY` (manage/write). Restrict access to the file owner.
+2. Run `python3 -B index_vectors.py --config ~/.tastyai-qdrant` from the full build. The importer derives the collection name from the packed vector digest. Repeating the command skips complete batches and upserts missing points by source ID. Wait for the exact count of 2,231,142.
+3. Set only `QDRANT_URL`, `QDRANT_COLLECTION` (the printed name) and `QDRANT_API_KEY` (read-only) in the service environment. Keep the indexing key off the web service.
+4. With the read settings available locally, run `python3 -B verify_qdrant.py` and `CHECK_QDRANT=1 python3 -B verify_agents.py`. The first compares online ranking with an outage replay and reports literal title coverage on 30 queries. Title coverage alone cannot establish semantic relevance. The second checks both browser widths and the exported traces.
+
+To disable hybrid ranking, remove the collection setting and restart the service. Existing selections depend on ranking order. Start a fresh chat after changing the ranking configuration.
+
 ## Verify changes
 
 | Command | Coverage |

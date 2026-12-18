@@ -1,0 +1,3 @@
+- [x] 1.1 Import and validate the catalog.
+- [x] 1.2 Integrate remote search and local fallback.
+- [x] 1.3 Compare relevance and verify the browser flow.
