@@ -34,6 +34,8 @@ To disable hybrid ranking, remove the collection setting and restart the service
 
 ## Verify changes
 
+Each [current specification](openspec/specs) links to the changes it covers and lists the checks that exercise it. The verification notes reflect the current code. Archived proposals and task lists describe individual iterations, including earlier deployment policies and the development sample.
+
 | Command | Coverage |
 |---|---|
 | `python3 -B -m unittest` | Search, state, model contracts, access controls and error handling |

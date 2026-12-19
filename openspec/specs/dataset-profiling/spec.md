@@ -70,3 +70,7 @@ Each run SHALL report wall time, peak resident memory, throughput, environment, 
 #### Scenario: Interrupted scan
 - **WHEN** a run ends before all records are processed
 - **THEN** the run is marked incomplete and excluded from full-scan comparisons
+
+## Verification
+
+- [explore-recipenlg](../../changes/archive/2026-12-16-explore-recipenlg/) · `python3 -B -m unittest test_profile_recipes` checks row reconciliation, duplicate handling, duration ambiguity and incomplete scans.

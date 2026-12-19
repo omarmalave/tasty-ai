@@ -22,4 +22,4 @@ TastyAI searches 2,231,142 RecipeNLG records. A time limit excludes recipes with
 - [Architecture](ARCHITECTURE.md) explains how the agents, tools and memory work together.
 - [Development](DELIVERY.md) covers setup, testing and deployment.
 - [Data profile](PROFILING.md) documents the source and its limitations.
-- [OpenSpec changes](openspec/changes) track how the system evolved.
+- [Current specifications](openspec/specs) describe the behavior and link to verification commands. The [change archive](openspec/changes/archive) records how those decisions evolved.

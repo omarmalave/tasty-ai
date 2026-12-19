@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 from recipes import INDEX
+from verify_trace import verify_trace
 
 with sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True) as db:
     full = db.execute("PRAGMA user_version").fetchone()[0] == 2
@@ -115,6 +116,7 @@ with sync_playwright() as p:
         assert page.locator("article ol li").count()
         page.get_by_text("Traza del turno 5").click()
         page.locator("details[open]").get_by_text("Historial #1 · MCP").first.wait_for()
+        verify_trace(export_trace(page), image=False)
         page.route("**/image", lambda route: route.fulfill(status=422))
         page.get_by_text("Generar imagen").click()
         page.get_by_text("Imagen no disponible").wait_for()

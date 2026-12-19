@@ -1,5 +1,5 @@
 ## Why
-The owner requested hosted OpenRouter access behind the existing password.
+Hosted chat needs model access while keeping provider credentials on the server and limiting spending across deployments.
 ## What Changes
 Enable explicit provider actions only with a server credential and check provider usage before spending.
 ## Impact
