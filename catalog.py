@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 
 from recipes import HEADER, LOW, reported_minutes
-from timing import REVIEWED, LOWER_CARB, ITALIAN_STYLE, INCOMPLETE, estimate
+from timing import attributes
 
 MEAT = re.compile(r"\b(?:chicken|beef|turkey|pork|ham|bacon|duck|meat|lamb|veal|sausage|pepperoni|prosciutto|salami|chorizo|fish|seafood|crab|tuna|salmon|shrimp|prawn|anchov\w*|bonito|dashi|oyster|clam|lobster|gelatin|lard|broth|stock|worcestershire|surimi|squid|scallop|mackerel|cod|steak|filet|ribs?|poultry|bouillon|sardine)\w*\b")
 PLANT = re.compile(r"\b(?:vegetarian|vegan|tofu|cucumber|avocado|tomato|cabbage|carrot|spinach|lettuce|bean|edamame|eggplant|mushroom|zucchini|broccoli|lentil|chickpea|radish|seaweed|wakame|pepper|onion)s?\b")
@@ -57,13 +57,9 @@ def build(source, output, population=2231142):
                            (count, name, payload, italian, low, conflict, total))
                 db.execute('INSERT INTO terms(rowid,title,ingredients,tags) VALUES (?,?,?,?)',
                            (count, name, food, labels(title, food)))
-                if count not in INCOMPLETE and steps and ingredients:
-                    minutes = total or (sum(REVIEWED[count]) if count in REVIEWED else
-                                        assembly_time(name, raw, ingredients, steps, directions))
-                    priority = 0 if count in REVIEWED and count != 549510 else 1 if total or count == 549510 else 2
-                    db.execute('INSERT INTO timing VALUES (?,?,?,?,?,?)',
-                               (count, minutes, total is None and minutes is not None,
-                                italian or count in ITALIAN_STYLE, low or count in LOWER_CARB, priority))
+                values = attributes(name, ingredients, steps, italian, low, total)
+                if values:
+                    db.execute('INSERT INTO timing VALUES (?,?,?,?,?,?)', (count, *values))
                 if count % 100000 == 0:
                     db.commit()
                     print(count, flush=True)
@@ -146,17 +142,6 @@ def similar(path, seed):
     top = np.argpartition(-scores, k-1)[:k]
     top = top[scores[top] > 0]
     return (top[np.lexsort((top, -scores[top]))] + 1).tolist()
-
-
-def assembly_time(name, raw, ingredients, steps, directions):
-    minutes = estimate(name, ingredients, steps)
-    if minutes is None and re.search(r"\b(?:salad|slaw|wrap|sandwich|sunomono)\b", name, re.I):
-        normalized = re.sub(r'\brice (?:wine )?vinegar\b', 'vinegar', raw, flags=re.I)
-        if normalized != raw and estimate(name, json.loads(normalized), steps):
-            minutes = 5 * ((5 + len(ingredients) + 2 * len(steps) + 4) // 5)
-    if minutes == 20 and len(ingredients) <= 7 and len(steps) <= 2 and len(directions) < 180:
-        return 15
-    return minutes
 
 
 def meal_candidate(title, item, vegetarian):

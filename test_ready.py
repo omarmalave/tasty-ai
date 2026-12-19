@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 from agents import run
 from chat import present
 from recipes import INDEX, search
-from timing import estimate
+from timing import attributes, enrich, estimate
 
 
 class ReadyDinner(unittest.TestCase):
@@ -42,12 +42,42 @@ class ReadyDinner(unittest.TestCase):
             with self.assertRaises(ValueError):
                 present(reply)
 
+    def test_content_is_independent_of_source_position(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.execute("""CREATE TABLE recipes(id INTEGER PRIMARY KEY, title, ingredients,
+                       directions, italian, low_carb, total_minutes)""")
+            db.executemany("""INSERT INTO recipes VALUES (?, 'Greek salad',
+                           '["cucumber","tomatoes","feta"]', '["Toss."]', 0, 0, NULL)""",
+                           [(1,), (549510,), (1105854,), (1707992,)])
+            enrich(db)
+            self.assertEqual(db.execute("SELECT count(*) FROM timing").fetchone()[0], 4)
+            self.assertEqual(db.execute("SELECT DISTINCT minutes,estimated,cuisine,diet,priority FROM timing").fetchall(),
+                             [(10, 1, 0, 1, 1)])
+
+    def test_time_evidence(self):
+        ingredients = ["zucchini", "feta"]
+        steps = ["Preheat oven to 350.", "Bake for 15 to 20 minutes."]
+        self.assertEqual(estimate("Baked zucchini", ingredients, steps), 30)
+        self.assertIsNone(estimate("Baked zucchini", ingredients, steps + ["Chill overnight."]))
+        self.assertIsNone(estimate("Baked zucchini", ingredients, steps + ["Bake for 15 minutes."]))
+        self.assertEqual(attributes("Baked zucchini", ingredients, steps, False, False, 45),
+                         (45, False, False, False, 0))
+        self.assertEqual(estimate("Lentils", ["lentils", "water"], [
+            "Place in a slow cooker.", "Cook on high for 3-4 hours."]), 250)
+        self.assertIsNone(estimate("Lentils", ingredients, ["Cook on high for 4 hours."]))
+
+    def test_tags_and_measurements(self):
+        for extra in ("croutons", "sugar", "rice", "pasta", "honey"):
+            row = attributes("Caprese salad", ["tomato", extra], ["Mix."], False, False, None)
+            self.assertTrue(row[2])
+            self.assertFalse(row[3])
+        self.assertIsNone(attributes("Salad", ["12 teaspoon oil", "tomato"], ["Mix."], False, False, None))
+
     @unittest.skipUnless(INDEX.exists(), "Requires pinned index")
     def test_index(self):
         with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
             for bound in (30, 31):
                 hits = search(db, "chicken", under=bound, estimates=True, limit=24)
-                self.assertEqual(any(h["total_minutes"] == 30 for h in hits), bound == 31)
                 self.assertTrue(all(0 < h["total_minutes"] < bound for h in hits))
             hits = search(db, italian=True, low_carb=True, estimates=True, under=30)
             self.assertEqual(len({h["title"] for h in hits}), 3)

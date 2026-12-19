@@ -1,9 +1,9 @@
 import unittest
 
-from rehearse import verify_trace
+from verify_trace import verify_trace
 
 
-class Rehearsal(unittest.TestCase):
+class OfflineTrace(unittest.TestCase):
     def test_reject_unaccounted_usage(self):
         turns = [dict(turn=i, actions=[dict(kind="chat", status="ok", spans=[])],
                       unknownCharges=0, tokens=0, usd=0) for i in range(1, 6)]

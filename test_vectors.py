@@ -60,9 +60,10 @@ class VectorTests(unittest.TestCase):
                 "vector_store.query_points", side_effect=lambda v, ids: {i: 80 for i in ids}) as query:
             if db.execute("PRAGMA user_version").fetchone()[0] != 2:
                 self.skipTest("Pilot catalog")
-            rows = search(db, estimates=True, ranker=Ranker(PACKED), seed=699148,
+            seed = search(db, italian=True, low_carb=True, under=31, estimates=True)[0]["id"]
+            rows = search(db, estimates=True, ranker=Ranker(PACKED), seed=seed,
                           italian=True, low_carb=True, under=31)
-            self.assertNotIn(699148, query.call_args.args[1])
+            self.assertNotIn(seed, query.call_args.args[1])
             self.assertTrue(rows)
             for row in rows:
                 self.assertLessEqual(row["total_minutes"], 30)

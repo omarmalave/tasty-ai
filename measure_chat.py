@@ -11,7 +11,14 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
 import chat
-from rehearse import MESSAGES
+
+MESSAGES = (
+    "Quiero una cena italiana baja en carbohidratos",
+    "¿Cuál de las dos primeras tarda menos?",
+    "Tengo menos de media hora, ¿hay algo más rápido?",
+    "Sin límite de tiempo",
+    "Me quedo con la segunda",
+)
 
 BASE = "63d3bbc04d28dd560ec0030ee690d336d9855350"
 STAGES = ("paint", "search", "compare", "restrict", "reset", "select")

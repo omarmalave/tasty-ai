@@ -40,7 +40,7 @@ TastyAI gives a component an agent role when it needs to choose the next action 
 | [Candidate checks](chat.py) | Fixed rules reject conflicts and can expand a search from three to 24 candidates. This deterministic expansion is separate from the specialist's decision to revise a query. |
 | [Translation](intent.py) and [illustration](dish.py) | Each operation has one input and a bounded output. Neither chooses a next task. Keeping them as functions makes failures and charges attributable to the selected dish. |
 
-For example, “something quicker” normally starts a search under 30 minutes. With an active time limit and known durations, the assistant can identify the quickest current option. This heuristic does not guarantee a dish faster than every previous suggestion.
+“Which is faster?” compares the displayed dishes in place. “Something faster than the second one” starts a new search. For a 15-minute second dish, only recipes under 15 minutes qualify. Without a specific reference the assistant uses the shortest known duration in the list. The search also respects the existing limit and a default ceiling of under 30 minutes. If the reference time is unknown, the assistant explains that it cannot verify the improvement.
 
 A direct Python call would be simpler for a single client. MCP lets another compatible client discover the search tool and its input schema without importing the orchestration code. The web service starts the MCP server as a local subprocess next to the SQLite index. Using standard input and output avoids a separate network endpoint and its authentication requirements. The costs are subprocess startup and message serialization.
 
@@ -58,7 +58,7 @@ Saves belong to a browser profile and origin. Shared profiles share memories. To
 
 ## Development approach and challenges
 
-We used spec-driven development with [OpenSpec](openspec/changes). For example, when a diner asks for an Italian chicken dinner and then requests fewer carbs, the next search must retain both chicken and Italian cuisine. The [refinement scenario](openspec/changes/conversation-traces/specs/conversation/spec.md) also requires the reply to stay in English. [Regression tests](test_sessions.py) exercise that behavior with deliberately incorrect planner output. [Browser evaluations](evaluate_sessions.py) check the selected recipe ID against the displayed order and can optionally use a model judge to assess the conversation.
+We used spec-driven development with [OpenSpec](openspec/specs). For example, when a diner asks for an Italian chicken dinner and then requests fewer carbs, the next search must retain both chicken and Italian cuisine. The [refinement scenario](openspec/specs/conversation/spec.md#scenario-lower-carb-chicken) also requires the reply to stay in English. [Regression tests](test_sessions.py) exercise that behavior with deliberately incorrect planner output. [Browser evaluations](evaluate_sessions.py) check the selected recipe ID against the displayed order and can optionally use a model judge to assess the conversation.
 
 Two issues shaped the data pipeline. Duplicate titles crowded out alternatives, and a duration in a recipe often described just one step. We deduplicate the shortlist and exclude unknown durations from time-limited searches. During translation, a fluent answer could still change a quantity. We check numbers before display and allow one retry to bound the cost of a failed translation.
 
@@ -68,7 +68,9 @@ Two issues shaped the data pipeline. Duplicate titles crowded out alternatives, 
 
 Initial searches use SQLite FTS5 over titles, ingredients and inferred tags. Broad category requests prioritize meal titles. Hosted search filters incomplete records and removes duplicate titles from the shortlist. Dietary and cuisine cues remain approximate. The system cannot establish allergy safety or exact nutrition.
 
-[Timing rules](timing.py) keep declared totals separate from estimates. A declared total takes precedence. The system estimates selected dishes and simple assembly recipes. It avoids summing individual steps because some overlap and others omit waiting time. Unknown durations cannot satisfy a limit.
+[Timing rules](timing.py) keep declared totals separate from estimates. A declared total takes precedence. For simple cold dishes, the estimator uses the number of ingredients and steps and the length of the instructions. For a single supported bake or slow-cooker interval, it adds a preparation allowance to the upper end of the stated range. Other cooking or waiting steps can make that estimate unreliable. Unknown durations cannot satisfy a limit. These estimates help plan a meal and cannot establish safe cooking times.
+
+Both catalog builds use the same enrichment function. It recognizes cuisine terms in titles and checks salad ingredients for produce and common sources of starch or added sugar. It skips suspect quantities such as “12 teaspoon”. This conservative screen can also exclude valid bulk recipes. When timing priority applies, reported totals rank ahead of estimates, then unknown durations. The source ordinal identifies records and breaks ties. It carries no dietary or timing information.
 
 The [vector build](catalog.py) fits TF-IDF and truncated SVD on 40,000 seeded examples of titles and ingredients. It projects batches of 2,048 recipes into 128 dimensions. Each normalized coordinate is scaled by 127 and rounded to a signed byte. The browser never needs the projection or database credentials.
 

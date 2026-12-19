@@ -4,6 +4,8 @@ Start a chat in English or Spanish. Include the kind of meal you want and any in
 
 ## Narrow the choices
 
+Try **“Me gusta la segunda, ¿tienes algo más rápido?”** to search for a shorter recipe while keeping the other filters.
+
 Ask **“¿Cuál de las dos primeras tarda menos?”** to compare the first two options. The assistant keeps the order of the list. If one duration is missing, it tells you what it can compare.
 
 **“Me quedo con la segunda”** opens the second recipe on the latest list. You can also select its title. The ingredients and steps appear together. The illustration arrives separately and may differ from the finished dish.

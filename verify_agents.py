@@ -22,7 +22,7 @@ def verify():
     usage = dict(model="fixture", tokens=10, usd=0.00001, ms=1)
 
     def translate(recipe):
-        return dict(recipe=dict(recipe, title="Camarones al ajillo"), **usage)
+        return dict(recipe=dict(recipe, title="Plato elegido"), **usage)
 
     def image(recipe):
         return dict(id=recipe["id"], image="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==", **usage)
@@ -39,22 +39,30 @@ def verify():
                     page.goto(f"http://127.0.0.1:{server.server_port}/")
                     for message, expected in [
                         ("Hola, busco una cena italiana que sea baja en carbohidratos.", "Te propongo"),
-                        ("Me gusta la idea del Cacciatore, pero no tengo mucho tiempo. ¿Tienes algo más rápido?", "Estas opciones"),
+                        ("Me gusta la primera opción, pero no tengo mucho tiempo. ¿Tienes algo más rápido?", "Estas opciones"),
                         ("Que no duren más de 30 minutos", "Estas opciones"),
-                        ("¿Cuál de las dos primeras tarda menos?", "la primera es más rápida"),
-                        ("Me quedo con la segunda", "Camarones al ajillo"),
+                        ("¿Cuál de las dos primeras tarda menos?", None),
+                        ("Me quedo con la segunda", "Plato elegido"),
                     ]:
                         page.locator("form input").fill(message)
                         with page.expect_response("**/agent") as pending:
                             page.locator("form input").press("Enter")
                         payload = pending.value.json()
+                        if expected is None:
+                            first, second = payload["cards"][:2]
+                            a, b = first["total_minutes"], second["total_minutes"]
+                            assert 0 < a <= 30 and 0 < b <= 30
+                            expected = "empatan" if a == b else ("la primera" if a < b else "la segunda")
+                            assert expected in payload["text"]
+                            selected = second["id"]
                         if "recipe" in payload:
-                            assert payload["recipe"]["title"] == "Camarones al ajillo"
+                            assert payload["recipe"]["id"] == selected
+                            assert payload["recipe"]["title"] == "Plato elegido"
                             assert "Traduciendo" not in page.locator("body").inner_text()
                         page.locator("form input:enabled").wait_for()
                         page.get_by_text(expected).last.wait_for()
                     page.get_by_text("Imagen generada por IA").wait_for()
-                    page.get_by_text("RecipeNLG · #699148").wait_for()
+                    page.get_by_text(f"RecipeNLG · #{selected}").wait_for()
                     assert "Traza del turno" not in page.locator("body").inner_text()
                     page.locator("#inspect").click()
                     page.locator("#timeline summary").first.click()
