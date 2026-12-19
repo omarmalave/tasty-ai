@@ -30,6 +30,49 @@ class AgentTests(unittest.TestCase):
         r = run(r["history"]+["Me quedo con la segunda"],find,Mock(return_value=["es","second"]))
         self.assertEqual(r["recipe"]["id"],2)
 
+    def test_relative_speed(self):
+        meals = [("Bean Salad", 12), ("Tomato Soup", 15), ("Stuffed Peppers", 24), ("Gazpacho", 9)]
+
+        def find(query, *, under, limit, **filters):
+            self.assertEqual(query, "vegetarian")
+            self.assertEqual(filters, {"italian": True, "low_carb": True})
+            return [dict(id=i, title=title, total_minutes=minutes, conflict=False)
+                    for i, (title, minutes) in enumerate(meals, 1) if minutes < under][:limit]
+
+        for language, question, tags, cutoff in [
+            ("es", "Me gusta la segunda, pero ¿hay algo más rápido?", [], 15),
+            ("en", "Something faster than Tomato Soup?", [], 15),
+            ("es", "Algo más rápido que la crema de tomate", ["second"], 15),
+            ("en", "Something quicker than the third?", [], 24),
+            ("en", "Something quicker?", [], 12),
+        ]:
+            with self.subTest(question=question):
+                preset = f"preset:{language}:1:1:25:vegetarian"
+                result = run([preset, question], find, Mock(side_effect=[[language, "faster", *tags], ["accept"]]))
+                self.assertEqual(result["history"], [f"preset:{language}:1:1:{cutoff}:vegetarian"])
+                self.assertEqual([c["total_minutes"] for c in result["cards"]],
+                                 [t for _, t in meals if t < cutoff])
+
+        selected = run(["preset:en:1:1:25:vegetarian", "I'll take the second"], find,
+                       Mock(return_value=["en", "second"]))
+        result = run(selected["history"] + ["Something quicker?"], find,
+                     Mock(side_effect=[["en", "faster"], ["accept"]]))
+        self.assertEqual(result["history"], ["preset:en:1:1:15:vegetarian"])
+        quicker = run(result["history"] + ["Something even quicker?"], find,
+                      Mock(side_effect=[["en", "faster"], ["stop"]]))
+        self.assertEqual(quicker["history"], ["preset:en:1:1:9:vegetarian"])
+        self.assertTrue(quicker["reset"])
+
+    def test_unknown_speed_preserves_existing_cap(self):
+        known = dict(id=1, title="Gazpacho", total_minutes=10, conflict=False)
+        unknown = dict(id=2, title="Frittata", conflict=False)
+        find = Mock(side_effect=[[known, unknown], [known]])
+        result = run(["preset:en:0:0:14:", "Something quicker than the second?"], find,
+                     Mock(side_effect=[["en", "faster"], ["accept"]]))
+        self.assertEqual(find.call_args.kwargs["under"], 14)
+        self.assertIn("can't compare", result["text"])
+        self.assertEqual(len(result["spans"]), 2)
+
     def test_time_refinement(self):
         model = Mock(side_effect=[["es","faster"], ["retry","quick"]])
         r = run(["preset:es:1:1:0:", "Tengo menos de media hora"], Mock(return_value=[]), model)

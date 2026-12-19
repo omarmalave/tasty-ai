@@ -16,7 +16,7 @@ SESSIONS = {
     ],
     "es": [
         "Hola, busco una cena italiana que sea baja en carbohidratos.",
-        "Me gusta la idea del Cacciatore, pero no tengo mucho tiempo. ¿Tienes algo más rápido?",
+        "Me gusta la primera opción, pero no tengo mucho tiempo. ¿Tienes algo más rápido?",
         "Que no duren más de 30 minutos",
         "¿Cuál de las dos primeras tarda menos?",
         "Me quedo con la segunda",
@@ -41,8 +41,9 @@ def check_session(lang, replies):
         if lang == "en" and terms != "chicken":
             raise ValueError("Changed ingredient")
         if lang == "es" and i:
-            if int(bound) != (30 if i == 1 else 31) or not all(
-                    0 < (c["total_minutes"] or 0) < int(bound) for c in cards):
+            reference = replies[0]["cards"][0]["total_minutes"]
+            limit = min(reference or 30, 30) if i == 1 else 31
+            if int(bound) != limit or not all(0 < (c["total_minutes"] or 0) < limit for c in cards):
                 raise ValueError("Time constraint failed")
     before, comparison, final = replies[-3:]
     if [c["id"] for c in before["cards"]] != [c["id"] for c in comparison["cards"]]:
