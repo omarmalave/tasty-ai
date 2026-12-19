@@ -2,6 +2,8 @@
 
 TastyAI helps you decide what to cook. Describe a meal in English or Spanish, compare recipes, then narrow the choices without repeating yourself.
 
+[Download the walkthrough](https://raw.githubusercontent.com/omarmalave/tasty-ai/main/docs/TastyAI-720p.mp4) · MP4 · 720p · 6 min 7 sec · 13 MB · English narration and subtitles
+
 > I’d like an Italian dinner with fewer carbs.
 >
 > Can I make any of those in under 30 minutes?
